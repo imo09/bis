@@ -1,4 +1,4 @@
-/* FIGURA ANIMATA (src/26-figura.js): arti pieni, busto a solo contorno, snodi a vista, attrezzi pieni; il rosso solo dove qualcosa è sbagliato. I ruoli fig- sono in 10-stile.css e non seguono gli ambienti. */
+/* FIGURA ANIMATA (src/26-figura.js): arti pieni, busto a solo contorno, snodi a vista, attrezzi pieni; il rosso solo dove qualcosa è sbagliato. I ruoli fig- sono in 10-stile.css e non seguono i colori delle schermate. */
 .figura { display: grid; gap: 4px; min-width: 0; }
 .figura-svg { display: block; width: 100%; height: auto; max-height: min(56vh, 420px); }
 .figura-esito { display: flex; align-items: center; gap: 8px; min-height: 24px; font-size: .9375rem; font-weight: 600; color: var(--ok); }

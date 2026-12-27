@@ -160,6 +160,7 @@ function sezione(nome, titolo, riassunto, ...contenuto) {
 //     azioni     i pulsanti in fondo; quello principale per ultimo
 //     invia      funzione: il foglio diventa un modulo, Invio e il pulsante type="submit" la chiamano
 //     riprendi   false: chiudendo senza salvare non si offre di riprendere
+//     colore     'cibo', 'palestra' o 'percorso'; senza, quello della schermata da cui si apre (19-stile-colori.css)
 //
 // Restituisce il foglio, già aperto:
 //   f.close()                       lo chiude chi l'ha aperto, a cose fatte
@@ -175,7 +176,7 @@ const FUOCO = 'a[href], button:not([disabled]), input:not([disabled]), select, t
 
 function finestra(opzioni, ...contenuto) {
   if (typeof opzioni === 'string') opzioni = { titolo: opzioni, riprendi: false };
-  const f = el('dialog.finestra'), chiudi = f.close.bind(f);
+  const f = el('dialog.finestra', { 'data-colore': opzioni.colore || document.getElementById('vista').dataset.colore }), chiudi = f.close.bind(f);
   const riprendi = opzioni.riprendi !== false;
   let voluta = false, da = null;
   f.close = () => { voluta = true; chiudi(); };   // chiuso dall'app: non c'è nulla da riprendere

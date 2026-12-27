@@ -177,6 +177,14 @@ for (const largo of LARGHI) for (const carattere of CARATTERI) for (const tema o
     for (const g of await p.evaluate(() => GIORNI_SETTIMANA)) { await p.evaluate(n => { ciboGiorno = n; disegna(); }, g); if (['mer', 'sab', 'dom'].includes(g)) await guarda('cibo, ' + g); }
     await p.evaluate(() => { for (const x of ['cibo-tutti-alimenti', 'cibo-tutte-combo']) ciboTutti.add(x); ciboGiorno = ''; disegna(); }); await guarda('cibo, elenchi interi');
     for (const t of ['spuntino', 'pranzo', 'cena', 'libero']) { await tocca('cibo-tipo-' + t); await guarda('cibo, combo ' + t); }
+    // Spesa: vuota, piena, una voce con nome e quantità lunghi
+    await vai(p, 'cibo/spesa'); await guarda('spesa vuota');
+    await p.evaluate(() => { document.getElementById('spesa-parti').click(); const v = D.spesa[0]; D.spesa = ciboMetti(D.spesa, { ...v, nome: 'Fiocchi di latte cremosi senza lattosio, magri, Latteria di prova', quanto: 'due confezioni grandi da 500 grammi', fatto: true }); salva(); disegna(); document.getElementById('avvisi').replaceChildren(); }); await guarda('spesa');
+    await tocca('spesa-solo-manca'); await guarda('spesa, da prendere'); await tocca('spesa-solo-tutta');
+    await foglio('voce della spesa', () => spesaFoglio(D.spesa[1]), () => { document.getElementById('spesa-nome').value = ''; document.getElementById('spesa-salva').click(); });
+    await p.evaluate(() => { const a = D.spesa.find(v => v.alimento === 'lungo'); D.spesa = D.spesa.filter(v => v !== a); });
+    await foglio('nuova voce della spesa', () => document.getElementById('spesa-aggiungi').click(), () => { const c = document.getElementById('spesa-nome'); c.value = 'fiocchi'; c.dispatchEvent(new Event('input', { bubbles: true })); });
+    await vai(p, 'cibo');
     await foglio('scegli una combo', () => ciboScegliCombo('mer', 'colazione'));
     await foglio('nuovo alimento', () => ciboFoglioAlimento(ciboBozzaAlimento()), () => document.getElementById('cibo-salva').click());
     await foglio('alimento', () => ciboFoglioAlimento(ciboBozzaAlimento(trovaRecord(D.alimenti, 'lungo'))));
@@ -230,6 +238,13 @@ for (const largo of LARGHI) for (const carattere of CARATTERI) for (const tema o
     await foglio('profilo', () => percFoglioProfilo(true), () => document.getElementById('perc-salva').click());
     for (const [nome, apre] of [['fabbisogno', () => percFoglioFabbisogno(giorno())], ['kcal in più', () => percFoglioExtra()], ['traguardo', () => percFoglioTraguardo()], ['inizio', () => percFoglioInizio()], ['esclusi', () => percFoglioEsclusi()], ['misura', () => document.querySelector('[id^="perc-misura-"]').click()]]) await foglio(nome, apre);
     await p.evaluate(() => { D.modificati.profilo = 0; Object.assign(D.profilo, PROFILO_NEUTRO); disegna(); }); await guarda('percorso, da impostare');
+    // Solo cibo, solo allenamento
+    for (const segue of ['palestra', 'cibo']) {
+      await p.evaluate(s => { D = { ...D, percorso: { ...D.percorso, segue: s } }; salva(); disegna(); }, segue);
+      for (const s of ['percorso', '', 'cibo', 'palestra']) { await vai(p, s); await guarda(`solo ${segue}, ${s || 'oggi'}`); }
+      await vai(p, 'percorso'); await foglio(`solo ${segue}, tappa`, 'percFoglioTappa(2)');
+    }
+    await p.evaluate(() => { D = { ...D, percorso: { ...D.percorso, segue: 'tutto' } }; salva(); });
     // Impostazioni, Guida, avvisi, riquadri
     await vai(p, 'impostazioni'); await guarda('impostazioni');
     await p.selectOption('#ass-modello', ''); await guarda('impostazioni, modello a mano');

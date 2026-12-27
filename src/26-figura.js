@@ -1623,7 +1623,7 @@ function montaFigura(elemento, id, opzioni = {}) {
   const nuovo = (tag, classe) => { const e = document.createElement(tag); e.className = classe; return e; };
   const radice = nuovo('div', 'figura');
   elemento.replaceChildren(radice);
-  const vuoti = { avvia() {}, pausa() {}, vai() {}, errore() {}, corretto() {}, stato: () => null, smonta() { radice.remove(); } };
+  const vuoti = { avvia() {}, pausa() {}, vai() {}, errore() {}, corretto() {}, vista() {}, stato: () => null, smonta() { radice.remove(); } };
   const guasto = () => { const t = nuovo('p', 'figura-guasto'); t.textContent = 'Figura non disponibile'; radice.replaceChildren(t); return vuoti; };
   if (!dati || (typeof ESERCIZI !== 'undefined' && !ESERCIZI[id])) return guasto();   // il legame con il catalogo si verifica qui, quando serve
 
@@ -1634,11 +1634,11 @@ function montaFigura(elemento, id, opzioni = {}) {
   esito.append(segno, parola, nomeVista);
   radice.append(esito, svg, nomeFase);
 
-  const giusta = Figura.linea(Figura.variante(dati)), riquadri = {}, piuViste = Figura.viste(dati).length > 1;
-  let li = giusta, t = 0, inMoto = false, visibile = true, giro = 0, prima = 0, attaccata = false, smontata = false, faseDetta = '';
+  const giusta = Figura.linea(Figura.variante(dati)), riquadri = {}, piuViste = Figura.viste(dati).length > 1 && !opzioni.viste;   // se chi monta ha i pulsanti dei lati, il nome lo dicono loro
+  let li = giusta, t = 0, inMoto = false, visibile = true, giro = 0, prima = 0, attaccata = false, smontata = false, faseDetta = '', lato = null;   // lato: quello scelto con vista(), null = quello dell'esercizio
   const riduci = matchMedia('(prefers-reduced-motion: reduce)');
   const chiave = () => li.v.chiave;
-  const stato = () => ({ variante: chiave(), fase: li.fase(t).chiave, inMoto });
+  const stato = () => ({ variante: chiave(), vista: li.v.vista, fase: li.fase(t).chiave, inMoto });
   const annuncia = () => { if (opzioni.quandoCambia) opzioni.quandoCambia(stato()); };
 
   function disegnaFigura() {
@@ -1677,6 +1677,7 @@ function montaFigura(elemento, id, opzioni = {}) {
   const fine = nome => { const f = li.fasi.find(x => x.chiave === nome) || li.fasi.find(x => x.chiave === dati.ferma) || li.fasi[0], e = li.v.errore; return e && e.quando && f.chiave === e.fase ? f.inizio + (f.fine - f.inizio) * e.quando : f.fine - 0.001; };
   const inizio = nome => (li.fasi.find(x => x.chiave === nome) || li.fasi[0]).inizio;
   function cambia(variante, fase) {
+    lato = null;
     li = variante ? Figura.linea(Figura.variante(dati, variante)) : giusta;
     intesta();
     t = inMoto && !riduci.matches ? inizio(fase) : fine(fase || (li.v.errore && li.v.errore.fase));
@@ -1688,13 +1689,22 @@ function montaFigura(elemento, id, opzioni = {}) {
     pausa() { if (inMoto) { inMoto = false; annuncia(); } muovi(); },
     // si ferma sulla fine della fase; accetta anche la chiave di un passo dichiarato in dati.passi, che può avere una vista sua
     vai(fase) {
-      const passo = !li.v.errore && (dati.passi || {})[fase], vista = passo ? passo.vista || dati.vista : dati.vista;
+      const passo = !li.v.errore && (dati.passi || {})[fase], vista = passo ? passo.vista || dati.vista : lato || dati.vista;
       inMoto = false;
       if (!li.v.errore && vista !== li.v.vista) { li = vista === dati.vista ? giusta : Figura.linea(Figura.variante(dati, null, vista)); intesta(); }
       t = fine(passo ? passo.fase : fase); faseDetta = ''; disegnaFigura(); muovi();
     },
     errore(nome, fase) { cambia(nome, fase); },                                                       // resta in moto o fermo, com'era
     corretto(fase) { cambia(null, fase); },
+    // l'esecuzione corretta da un altro lato, senza cambiare istante né fermarla; da un errore ci si torna. I lati leggibili sono in VISTE_ESERCIZI
+    vista(nome) {
+      const errore = !!li.v.errore, adesso = li.fase(t).chiave;
+      lato = nome;
+      li = nome === dati.vista ? giusta : Figura.linea(Figura.variante(dati, null, nome));
+      intesta();
+      if (errore) t = inMoto ? inizio(adesso) : fine(adesso);
+      disegnaFigura(); muovi();
+    },
     stato,
     smonta() {
       smontata = true; inMoto = false;

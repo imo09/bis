@@ -84,7 +84,9 @@
 .pal-varianti { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5em), 1fr)); gap: 6px; }
 .pal-variante { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 4px 8px; border: var(--spessore) solid var(--contorno); background: var(--rialzo); font-size: .875rem; line-height: 1.2; text-align: left; }
 .pal-variante .ic, .pal-errore > .ic { width: 18px; height: 18px; stroke-width: 2.4; }
-.pal-variante[aria-pressed="true"] { border: 2px solid currentColor; padding: 3px 7px; font-weight: 600; }
+.pal-variante[aria-pressed="true"] { font-weight: 600; color: var(--carta); }   /* quella che si vede è piena: verde il corretto, rosso l'errore, sempre con il suo segno */
+.pal-variante.pal-ok[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); }
+.pal-variante.pal-no[aria-pressed="true"] { background: var(--no); border-color: var(--no); }
 .pal-passi { list-style: none; margin-block: 0; padding: 0 16px; }
 .pal-passo { display: grid; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--linea); }
 .pal-passo:last-child { border-bottom: 0; }

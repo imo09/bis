@@ -7,6 +7,13 @@ Object.assign(AIUTO, {
     opzioni: 'I segni sulle tappe passate: spunta, tutto bene; due punte in giù, calo rapido; due trattini, peso fermo; freccia in su, peso in aumento; tre righe, registro da completare, troppe stime o sopra l\'obiettivo; freccia sulla linea, sotto il minimo; tre punti, ancora pochi dati.',
     get attenzione() { return palDato(() => 'Le prime due tappe di ogni ciclo hanno sempre poche pesate: contano le sedute e i giorni completi. ' + spiegaFonte('settimaneDeficit', 'settimanePausa')); }
   },
+  percSegue: {
+    titolo: 'Che cosa conta nel percorso',
+    breve: 'Cibo e allenamento insieme, o uno solo dei due. Almeno uno resta acceso.',
+    serve: 'Seguire solo la palestra, o solo l\'alimentazione, senza che l\'altra metà sembri lasciata indietro.',
+    come: 'Senza il cibo non ci sono più obiettivo di kcal, pasti in Oggi e deficit: contano le sedute, e il peso si vede ma non si giudica. Senza l\'allenamento non ci sono sedute da fare né kcal in più nei loro giorni.',
+    attenzione: 'Spegnere non cancella nulla. La scheda resta e si può usare, fuori dal percorso; riaccendendo si ritrova tutto. Il cambio vale da oggi: le tappe passate restano com\'erano.'
+  },
   percVerifica: {
     titolo: 'Verifica della settimana',
     breve: 'Confronta pesate e registro con il piano e dice se la strada è giusta.',

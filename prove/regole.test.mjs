@@ -88,7 +88,7 @@ test('niente dalla rete: nessun indirizzo esterno e regola CSP nella pagina', ()
 
 test('caratteri: quelli dichiarati sono tutti dentro la pagina, e ogni file ha la sua licenza', () => {
   const pagina = leggi('index.html'), facce = pagina.match(/@font-face \{[^}]*\}/g), licenze = leggi('font/OFL.txt') + leggi('font/LEGGIMI.txt');
-  assert.deepEqual(facce.map(f => f.match(/font-family: "([^"]+)"; font-weight: (\d+)/).slice(1).join(' ')).sort(), ['Epilogue 400', 'Epilogue 600', 'Epilogue 800', 'Graduate 400', 'Overlock 900', 'Sansita 700', 'Young Serif 400']);
+  assert.deepEqual(facce.map(f => f.match(/font-family: "([^"]+)"; font-weight: (\d+)/).slice(1).join(' ')).sort(), ['Epilogue 400', 'Epilogue 600', 'Epilogue 800']);
   for (const f of facce) assert.match(f, /src: url\(data:font\/woff2;base64,d09GMg[A-Za-z0-9+/=]+\) format\("woff2"\)/, 'un carattere vero, incorporato');   // d09GMg: la firma dei woff2
   assert.equal(/url\((?!data:)/.test(pagina.match(/<style>[\s\S]*<\/style>/)[0]), false, 'nessun altro indirizzo nello stile');
   const file = fs.readdirSync(path.join(RADICE, 'font')).filter(f => f.endsWith('.woff2'));

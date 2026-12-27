@@ -52,13 +52,6 @@ const AIUTO = {
     come: 'Compare una sola volta per sessione: ricaricando la pagina non torna.',
     attenzione: 'Se sul dispositivo è attiva l\'opzione "riduci movimento", la schermata a tempo non compare e quella a tocco resta ferma, senza animazione.'
   },
-  ambienti: {
-    titolo: 'Ambienti',
-    breve: 'Cibo, Palestra e Percorso possono avere ciascuna un suo colore e un suo carattere per i titoli. Con Nessuno restano in bianco e nero.',
-    opzioni: 'Cibo: Madia, rosso pomodoro, oppure Maggese, verde campo. Palestra: Ripresa, granata. Percorso: Smalto, blu di maiolica, giallo nel tema scuro. Il campione accanto al nome mostra colore e carattere.',
-    come: 'Cambiano solo il colore dei comandi, il carattere dei titoli e il piccolo fregio accanto al nome della scheda. Oggi, Impostazioni, i fogli e la figura degli esercizi restano sempre uguali. Dove il colore è un rosso, un errore è nero, con la parola o il segno accanto.',
-    attenzione: 'Unendo una copia restano le tue scelte; con Sostituisci entrano quelle del file.'
-  },
   aiuti: {
     titolo: 'Icone di aiuto',
     breve: 'Le piccole "i" accanto alle etichette aprono una spiegazione breve. Se non ti servono più puoi nasconderle.',

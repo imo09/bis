@@ -37,12 +37,15 @@ const ciboTutti = new Set();    // gli elenchi mostrati per intero
 sezioniAperte.add('cibo-settimana');
 
 // ---------- schermata ----------
-function vistaCibo() {
+function vistaCibo(chiave) {
+  if (chiave === 'spesa') return vistaSpesa();
   const oggi = giorno(), s = settimanaTipo(D, oggi);
   if (ciboGiorno === null) ciboGiorno = giornoSettimana(oggi);
   const combo = vivi(D.combo), alimenti = vivi(D.alimenti);
   return [
     ciboRisposta(s),
+    percFuori('cibo'),
+    spesaCollegamento(),
     quantiEsempi(D) > 0 && el('section.scheda.cibo-esempi', { id: 'cibo-esempi' }, el('span', { testo: 'Dati di esempio' }), info('esempi'),
       el('button.btn', { type: 'button', id: 'cibo-togli-esempi', testo: 'Toglili', onclick: togliDatiEsempio })),
     sezione('cibo-settimana', 'Settimana tipo', s.pastiVuoti ? conta(s.pastiVuoti, 'pasto vuoto', 'pasti vuoti') : '7 giorni', ciboSettimana(s)),
@@ -60,14 +63,15 @@ function ciboRisposta(s) {
   else frase = `La settimana tipo dà in media ${numero(s.media, 0)} kcal al giorno` + (s.stato ? ', ' + oggiScarto(s.media, s.obiettivo, s.margineKcal) + '.' : '.');
   const sotto = [];
   if (s.media !== null) {
-    sotto.push(s.obiettivo === null ? 'Obiettivo -: il profilo è incompleto' : `Obiettivo medio ${numero(s.obiettivo, 0)} kcal`);
+    if (segueCibo(D)) sotto.push(s.obiettivo === null ? 'Obiettivo -: il profilo è incompleto' : `Obiettivo medio ${numero(s.obiettivo, 0)} kcal`);
+    else if (s.contati === 7 && s.giorniPieni === 7) sotto.push('Conta tutti e sette i giorni');
     if (s.contati < 7) sotto.push('Conta dalla partenza: ' + (s.giorniPieni < s.contati ? s.giorniPieni + ' giorni completi su ' + s.contati : conta(s.contati, 'giorno', 'giorni')));
     else if (s.giorniPieni < 7) sotto.push(`Conta ${s.giorniPieni === 1 ? 'il solo giorno completo' : 'i ' + s.giorniPieni + ' giorni completi'}`);
     if (['sotto', 'sopra'].includes(s.stato) && !pianoDelProfessionista(D)) sotto.push(`Per arrivarci ${s.stato === 'sotto' ? 'aggiungi' : 'togli'} ${oggiQuanto(s.differenza, s.margineKcal)} kcal al giorno`);
   }
   return el('section.scheda.blocco', { id: 'cibo-risposta' },
     el('p.risposta', { testo: frase }),
-    el('div.cibo-sotto', {}, el('div', {}, sotto.map(t => el('p.tenue', { testo: t }))), oggiSpiega(info('ciboSettimana'), () => ({ righe: [ciboSpiegaObiettivo(s), oggiFascia(), s.media !== null && ciboMargine(s.quotaStimata, s.margineKcal)], fonti: ['deficit', 'extraAllenamento', 'fasciaObiettivo'] }))));
+    el('div.cibo-sotto', {}, el('div', {}, sotto.map(t => el('p.tenue', { testo: t }))), oggiSpiega(info('ciboSettimana'), () => ({ righe: [ciboSpiegaObiettivo(s), segueCibo(D) && oggiFascia(), s.media !== null && ciboMargine(s.quotaStimata, s.margineKcal)], fonti: segueCibo(D) ? ['deficit', 'extraAllenamento', 'fasciaObiettivo'] : [] }))));
 }
 
 // Da un giorno futuro di Oggi si arriva al suo giorno in Cibo, già aperto
@@ -126,7 +130,7 @@ function ciboSettimana(s) {
 function ciboRiepilogo(g) {
   const voce = (nome, valore, stato) => el('li', {}, el('span.cibo-minuto', { testo: nome }), el('span', { testo: valore }), stato);
   return el('ul.cibo-numeri', {},
-    el('li', {}, el('span.cibo-minuto', { testo: 'Obiettivo' }), el('span', { testo: g.obiettivo === null ? '-' : g.prima ? 'prima della partenza' : numero(g.obiettivo, 0) + '\u00a0kcal' }), g.allenamento && !g.prima && g.obiettivo !== null && el('span.cibo-stato', { testo: 'con la seduta' })),
+    segueCibo(D) && el('li', {}, el('span.cibo-minuto', { testo: 'Obiettivo' }), el('span', { testo: g.obiettivo === null ? '-' : g.prima ? 'prima della partenza' : numero(g.obiettivo, 0) + '\u00a0kcal' }), g.allenamento && !g.prima && g.obiettivo !== null && el('span.cibo-stato', { testo: 'con la seduta' })),
     CIBO_VALORI.slice(1).map(([k, nome]) => voce(nome, ciboAlmeno(g.previsto, k), g.stati && oggiStato(g.stati[k], k === 'sale' ? 1 : 0))),
     el('li.cibo-larga', {}, el('span.cibo-minuto', { testo: 'Rispetto agli intervalli per il tuo peso' }), oggiSpiegaSoglie()));
 }
@@ -168,7 +172,7 @@ const ciboVia = record => ({ ...record, eliminato: true, modificato: Date.now() 
 // ciboFoglio(titolo, corpo, azioni, altro): apre il foglio dell'app, o cambia il contenuto di quello aperto, così non se ne impilano mai due.
 // Restituisce il foglio. "altro": le opzioni di finestra (aiuto, invia, resta).
 function ciboFoglio(titolo, corpo, azioni, altro) {
-  const f = fogliAperti.at(-1), opzioni = { titolo, azioni, ...altro };
+  const f = fogliAperti.at(-1), opzioni = { titolo, azioni, colore: 'cibo', ...altro };
   if (!f) return finestra(opzioni, ...corpo);
   f.cambia(opzioni, ...corpo);
   return f;

@@ -29,7 +29,7 @@ function percStrada(oggi, tappa, ridotta) {
   const fatti = tratti.filter(i => tappe[i + 1].quando !== 'futura').map(percTratto).join(''), tutti = tratti.map(percTratto).join('');
   const metti = (nodo, x, y) => { nodo.style.left = x / PERC_LARGO * 100 + '%'; nodo.style.top = y / alto * 100 + '%'; return nodo; };
   const fase = i => tappe[i].programmaFinito ? 'Dopo il programma' : tappe[i].fase.nome;   // il cartello c'è solo dove la fase cambia
-  const cartelli = tappe.map((_, i) => i).filter(i => i % PERC_PER_RIGA === 0 && (i === 0 || fase(i) !== fase(i - 1)))
+  const cartelli = !seguePalestra(D) ? [] : tappe.map((_, i) => i).filter(i => i % PERC_PER_RIGA === 0 && (i === 0 || fase(i) !== fase(i - 1)))
     .map(i => metti(el('span.perc-fase', { testo: fase(i) }), PERC_LARGO / 2, PERC_CIMA - 42 + i / PERC_PER_RIGA * PERC_PASSO));
   const nodi = tappe.map((t, i) => { const { x, y } = percPosto(i); return metti(percNodo(t), x, y); });
   return el('section.scheda.blocco', { id: 'perc-strada' },
@@ -43,7 +43,7 @@ function percStrada(oggi, tappa, ridotta) {
 function percEsitoTappa(t) {
   const [parola, segno] = percEsito(t.verifica.verdetto), { svolte, previste } = t.sedute, { completi } = t.registro;
   if (t.verifica.verdetto !== 'dati insufficienti' || t.quando !== 'passata' || !(svolte || completi)) return [parola, segno];
-  if (svolte >= previste && completi >= parametro('giorniCompleti')) return ['Settimana piena', 'fatto'];
+  if (svolte >= previste && (completi >= parametro('giorniCompleti') || !t.segue.cibo)) return ['Settimana piena', 'fatto'];
   return [[svolte && conta(svolte, 'seduta', 'sedute'), completi && conta(completi, 'giorno completo', 'giorni completi')].filter(Boolean).join(', '), 'inCorso'];
 }
 const percDiPausa = t => t.periodo === 'pausa' && !t.mantenimento;
@@ -62,15 +62,15 @@ function percFoglioTappa(settimana) {
   const t = riassuntoTappa(D, settimana, giorno()), r = t.registro, futura = t.quando === 'futura', f = t.fase, [parola, segno] = futura ? [] : percEsitoTappa(t);
   const riga = (nome, valore, sotto) => el('li', {}, el('span.cresce', {}, nome, sotto && el('span.tenue.perc-nota', { testo: sotto })), el('span.importo', { testo: valore }));
   finestra('Tappa ' + settimana,
-    el('p.tenue', { testo: `Dal ${percData(t.dal)} al ${percData(t.domenica, true)}, ${t.mantenimento ? 'mantenimento' : percDiPausa(t) ? 'pausa' : 'deficit'}` }),
+    el('p.tenue', { testo: `Dal ${percData(t.dal)} al ${percData(t.domenica, true)}, ${!t.segue.cibo ? 'solo allenamento' : t.mantenimento ? 'mantenimento' : percDiPausa(t) ? 'pausa' : 'deficit'}` }),
     !futura && el('p.perc-verdetto' + (segno === 'fatto' ? '.perc-bene' : ''), {}, icona(segno), el('b', { testo: parola + (t.quando === 'oggi' ? ', finora' : '') })),
     el('ul.elenco', { id: 'perc-dettaglio' },
       !futura && riga('Peso medio', percKg(t.peso)),
       !futura && t.vita !== null && riga('Vita', percCm(t.vita)),
-      !futura && riga('Kcal medie registrate', percKcal(r.media), r.completi ? `${r.completi} giorni completi su ${r.giorni}, ${oggiScarto(r.media, r.mediaObiettivo, r.media * r.margine)}` : 'nessun giorno completo'),
-      riga(t.mantenimento || t.periodo === 'pausa' ? 'Obiettivo, al fabbisogno' : 'Obiettivo', percKcal(t.obiettivo), 'senza le kcal dell\'allenamento'),
-      riga(futura ? 'Sedute previste' : 'Sedute svolte', futura ? String(t.sedute.previste) : palSvolte(t.sedute)),
-      riga('Palestra', t.programmaFinito ? 'programma finito' : f.nome, t.programmaFinito ? null : `${f.serie} serie da ${f.ripMin}-${f.ripMax}` + (t.leggera ? ', settimana leggera' : ''))));
+      !futura && t.segue.cibo && riga('Kcal medie registrate', percKcal(r.media), r.completi ? `${r.completi} giorni completi su ${r.giorni}, ${oggiScarto(r.media, r.mediaObiettivo, r.media * r.margine)}` : 'nessun giorno completo'),
+      t.segue.cibo && riga(t.mantenimento || t.periodo === 'pausa' ? 'Obiettivo, al fabbisogno' : 'Obiettivo', percKcal(t.obiettivo), t.segue.palestra ? 'senza le kcal dell\'allenamento' : null),
+      t.segue.palestra && riga(futura ? 'Sedute previste' : 'Sedute svolte', futura ? String(t.sedute.previste) : palSvolte(t.sedute)),
+      t.segue.palestra && riga('Palestra', t.programmaFinito ? 'programma finito' : f.nome, t.programmaFinito ? null : `${f.serie} serie da ${f.ripMin}-${f.ripMax}` + (t.leggera ? ', settimana leggera' : ''))));
 }
 
 // ---------- grafici di peso e vita ----------

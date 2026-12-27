@@ -51,7 +51,7 @@ La prova "le funzioni che descrivono i dati rispettano il loro patto" in `prove/
 | `build.mjs` | unisce i sorgenti e sostituisce i segnaposto | dotazione |
 | `src/00-pagina.html` | scheletro, barre, schermata di avvio, codice che gira prima del primo disegno | dotazione |
 | `src/10-stile.css` | caratteri, temi a ruoli, componenti, barra bassa | dotazione e app |
-| `src/19-stile-ambienti.css` `53-ambienti.js` | ambienti a scelta per Cibo, Palestra e Percorso (`docs/interfaccia.md`, sezione G) | app |
+| `src/19-stile-colori.css` | i colori di Cibo, Palestra e Percorso (`docs/interfaccia.md`, sezione G) | app |
 | `src/20-formati.js` | numeri, importi, plurali, ora in formato italiano | dotazione |
 | `src/21-...` `src/29-...` | motori, esempi, figura, catalogo e schede degli esercizi (vedi `docs/`) | app |
 | `src/30-archivio.js` | forma dei dati e unione (app); lettura e scrittura con esito, copia di sicurezza (dotazione) | dotazione e app |
@@ -89,13 +89,14 @@ La prova "le funzioni che descrivono i dati rispettano il loro patto" in `prove/
 | File | Di chi è | Cosa controlla |
 |---|---|---|
 | `motore.test.mjs` | dotazione | formati, archivio (salva, leggi, dati illeggibili, copie da parte che non si sovrascrivono, promemoria della copia, versione più nuova, archivio negato), copia di sicurezza, patto sui dati, ogni "i" ha la sua voce |
-| `contrasti.test.mjs` | dotazione | le coppie colore-fondo dichiarate, nei due temi: 4,50 per i testi, 3,00 per segni e contorni; nessun colore scritto fuori dai ruoli, in nessun file di stile; nessuna ombra; gli ambienti almeno 4,50 |
+| `contrasti.test.mjs` | dotazione | le coppie colore-fondo dichiarate, nei due temi: 4,50 per i testi, 3,00 per segni e contorni; nessun colore scritto fuori dai ruoli, in nessun file di stile; nessuna ombra; i colori delle schermate e la loro tinta almeno 4,50 |
 | `regole.test.mjs` | dotazione | lineette e punto mediano, nome dello studio, versione in un solo punto, niente dalla rete, caratteri incorporati e con licenza, nessuna immagine o parola riservata nella repo, nella pagina costruita e nei messaggi dei commit da pubblicare, nessun nome globale doppio |
 | `schermo.test.mjs` | dotazione | in un browser vero, a 320, 360, 390 e 1280 px, in chiaro e scuro: avvio, barra, Impostazioni, "i" e Guida, temi, avvisi, foglio, salvataggio, copia di sicurezza, ricarica a metà, due schede, dati illeggibili, senza rete, versione nuova |
 | `archivio-dati.test.mjs` | app | forma dei dati, unione con eliminati e giorni, dati di esempio |
 | `telefono-schermo.test.mjs` | app | a 320 e 360 px, con i caratteri al 100% e al 130%, tutte le schermate e i fogli: nessun testo sopra un altro, fuori dal riquadro o spezzato; la barra bassa porta sempre dove dice, da un sito, da un file e dentro un visualizzatore; ogni icona usata esiste |
-| `nome-di-prima.test.mjs` | app | voci e file con il nome che l'app aveva prima, ambienti nei dati, nelle copie e nell'unione |
-| `identita-schermo.test.mjs` | app | nome, marchio, forma; ambienti solo nella loro scheda; primo avvio con dati, segreti e magazzino di prima |
+| `nome-di-prima.test.mjs` | app | voci e file con il nome che l'app aveva prima; gli ambienti di una volta non danno fastidio |
+| `spesa-schermo.test.mjs` | app | la spesa, le parti del percorso accese e spente, i lati della figura |
+| `identita-schermo.test.mjs` | app | nome, marchio, forma; ogni schermata con il suo colore, anche in Oggi, nei fogli e nella barra; primo avvio con dati, segreti e magazzino di prima |
 | `pacchetto.test.mjs` | app | pacchetti buoni e cattivi, magazzino che manca |
 | `ossatura-schermo.test.mjs` | app | barra bassa, quattro percorsi, sotto-pagine, pacchetto personale, dati di esempio, magazzino assente |
 | `carichi.test.mjs` | app | ultimo carico, storico, primato, passo, seduta libera, sedute modificate e loro unione |
@@ -116,7 +117,7 @@ La prova delle parole riservate (marche, dati di persone) legge un elenco che st
 4. "Annulla" dopo un'importazione vale finché i dati non cambiano ancora; dopo, si torna indietro importando la copia che l'app esporta da sola prima di ogni importazione. Se il browser impedisce lo scaricamento di quella copia l'app non può saperlo.
 5. Due schede aperte: vale l'ultimo salvataggio. Una scheda che non riesce a salvare tiene le sue modifiche e le unisce a quelle dell'altra; per le preferenze restano le sue.
 6. Il promemoria della copia (B23) è un punto sull'ingranaggio: compare con almeno 7 giorni nel registro, dopo 30 giorni dall'ultima esportazione da questo dispositivo. L'esportazione è in JSON; il formato CSV non c'è (deroga a B24).
-7. Il carattere è uno solo, con le cifre tabulari: i numeri in colonna sono allineati ovunque. È una deroga ai caratteri delle Buone prassi (B17): l'app ha un'identità propria, e i suoi caratteri, compresi quelli degli ambienti, hanno licenza libera e sono incorporati nella pagina.
+7. Il carattere è uno solo, con le cifre tabulari: i numeri in colonna sono allineati ovunque. È una deroga ai caratteri delle Buone prassi (B17): l'app ha un'identità propria, e il suo carattere ha licenza libera ed è incorporato nella pagina.
 8. Dopo una ricarica improvvisa si ritrovano i testi dei campi, non le altre scelte fatte in un foglio (segmenti, righe aggiunte o tolte).
 9. La prova fisica su telefono (tocchi, tastiera, installazione) non è automatica: va fatta a mano alla prima versione di ogni app.
 10. Le ricette, cioè le schede che spiegano da dove viene ogni pezzo e quali errori evita, stanno in fabbrica, nella cartella `ricette/`.

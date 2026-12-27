@@ -1,0 +1,19 @@
+/* COLORI DELLE SCHERMATE (docs/interfaccia.md, sezione G): Cibo verde, Palestra bordeaux, Percorso blu, che nel tema scuro è giallo. Carattere e forma non cambiano mai.
+   L'attributo data-colore sta sulla testata e sulla pagina, sulla sua voce della barra in basso, sui fogli aperti da lì e, in Oggi, su ogni blocco che riguarda quella schermata.
+   Cambiano solo quattro ruoli, tutti misurati da prove/contrasti.test.mjs: --ok e --no sono gli stessi ovunque. */
+[data-colore="cibo"] { --accento: #3F6420; --su-accento: #FFFFFF; --accento-testo: #3A5C1D; --tinta: #EEF4E3; }
+:root[data-tema="scuro"] [data-colore="cibo"] { --accento: #B5D16B; --su-accento: #1B200F; --accento-testo: #B5D16B; --tinta: #182010; }
+[data-colore="palestra"] { --accento: #7B1530; --su-accento: #FFFFFF; --accento-testo: #7B1530; --tinta: #F9EDF0; }
+:root[data-tema="scuro"] [data-colore="palestra"] { --accento: #E8A5C6; --su-accento: #2B0F1D; --accento-testo: #E8A5C6; --tinta: #2A141F; }
+[data-colore="percorso"] { --accento: #1738B0; --su-accento: #FFFFFF; --accento-testo: #1738B0; --tinta: #EAEFFC; }
+:root[data-tema="scuro"] [data-colore="percorso"] { --accento: #FFCE47; --su-accento: #0A1640; --accento-testo: #FFCE47; --tinta: #111A38; }
+
+/* dove si vede: il titolo e la riga della testata, la risposta in alto, le righe che aprono un blocco, le icone delle sezioni */
+.testata[data-colore] { border-bottom-color: var(--accento-testo); }
+.testata[data-colore] #titolo { color: var(--accento-testo); }
+[data-colore] .scheda, .scheda[data-colore] { border-top-color: var(--accento-testo); }
+[data-colore] .sezione > summary > .ic:first-child, .sezione[data-colore] > summary > .ic:first-child, [data-colore] .oggi-nome > .ic, [data-colore] .cibo-riga > .ic, [data-colore] .perc-cifre .ic, [data-colore] .perc-voce > .ic, [data-colore] .pal-testa h2 .ic { color: var(--accento-testo); }
+.finestra[data-colore] { border-color: var(--accento-testo); }
+.finestra[data-colore] .foglio-testa h2 { color: var(--accento-testo); }
+#cibo-risposta, #spesa-risposta, .pal-risposta, .perc-risposta, .oggi-risposta { background: var(--tinta); }
+#vista > :is(#cibo-risposta, #spesa-risposta, .pal-risposta, .perc-risposta, .oggi-risposta):first-child { margin-top: -12px; padding-top: 16px; }   /* la tinta comincia subito sotto la testata */

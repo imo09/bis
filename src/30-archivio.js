@@ -28,9 +28,6 @@ const PREFERENZE = {
   aiuti: [true, false]
 };
 
-// Gli ambienti a scelta (docs/contratti.md, punto 65), scheda per scheda: null = nessuno, cioè l'identità di base. L'aspetto sta in 19-stile-ambienti.css e 53-ambienti.js.
-const AMBIENTI = { cibo: [null, 'madia', 'maggese'], palestra: [null, 'ripresa'], percorso: [null, 'smalto'] };
-
 const CHIAVI_GIORNI = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
 const CAMPI_NUTRIENTI = ['kcal', 'p', 'c', 'g', 'fibre', 'sale'];
 
@@ -40,8 +37,11 @@ const ELENCHI_DATI = {
   combo: { parole: ['combo', 'combo', 'a', 'e'], campi: { tipo: 'libero', ingredienti: [], stima: null } },
   sedute: { parole: ['seduta', 'sedute', 'a', 'e'], campi: { esercizi: [] } },
   allenamenti: { parole: ['allenamento', 'allenamenti', 'o', 'i'], campi: { seduta: null, serie: [], cardioMinuti: 0 } },
-  settimane: { parole: ['settimana salvata', 'settimane salvate', 'a', 'e'], campi: { origine: 'mia', giorni: {}, nota: '' } }
+  settimane: { parole: ['settimana salvata', 'settimane salvate', 'a', 'e'], campi: { origine: 'mia', giorni: {}, nota: '' } },
+  spesa: { parole: ['voce della spesa', 'voci della spesa', 'a', 'e'], campi: { quanto: '', reparto: 'altro', fatto: false, alimento: null } }
 };
+// Che cosa conta nel percorso (docs/contratti.md, punto 88): il primo è il valore di partenza. Almeno una delle due parti c'è sempre.
+const SEGUE = ['tutto', 'cibo', 'palestra'];
 // Da dove viene una settimana salvata. Un'origine che non si riconosce vale 'mia'.
 const ORIGINI_SETTIMANA = ['mia', 'assistente', 'professionista', 'importata'];
 // Le parti che non sono elenchi. Il momento della loro ultima modifica sta a parte, in dati.modificati: 0 = mai toccata.
@@ -100,8 +100,6 @@ function controlla(d) {
   pretendi(eOggetto(d) && [...Object.keys(ELENCHI_DATI), 'giorni', ...Object.keys(PARTI_DATI)].some(parte => parte in d), 'forma non riconosciuta');
   const imp = { ...d.imp };
   for (const [nome, ammessi] of Object.entries(PREFERENZE)) if (!ammessi.includes(imp[nome])) imp[nome] = ammessi[0];
-  imp.ambienti = { ...(eOggetto(imp.ambienti) ? imp.ambienti : {}) };
-  for (const [scheda, ammessi] of Object.entries(AMBIENTI)) if (!ammessi.includes(imp.ambienti[scheda])) imp.ambienti[scheda] = null;
   const pieno = { ...d, schema: SCHEMA, imp, modificati: { ...d.modificati } };
   for (const parte of Object.keys(PARTI_DATI)) {
     pretendi(d[parte] === undefined || eOggetto(d[parte]), parte + ' non valido');
@@ -111,6 +109,7 @@ function controlla(d) {
   pieno.percorso = { ...copiaDi(PERCORSO_PARTENZA), ...d.percorso };
   if (!FORMA_DATA.test(pieno.percorso.inizio)) pieno.percorso.inizio = giorno();   // chi non ha ancora un inizio parte da oggi
   pretendi(Array.isArray(pieno.percorso.esclusi), 'esclusi non è un elenco');
+  if (!SEGUE.includes(pieno.percorso.segue)) pieno.percorso.segue = SEGUE[0];
   const { modifiche } = pieno.percorso, seduta = d.sedutaInCorso;
   pretendi(modifiche === undefined || Array.isArray(modifiche) && modifiche.every(m => eOggetto(m) && FORMA_DATA.test(m.data) && typeof m.cosa === 'string'), 'storico non valido');
   pretendi(seduta === undefined || seduta === null || eOggetto(seduta) && FORMA_DATA.test(seduta.data) && [seduta.esercizi, seduta.serie].every(e => Array.isArray(e) && e.every(x => eOggetto(x) && typeof x.esercizio === 'string')), 'seduta in corso non valida');
@@ -332,7 +331,7 @@ function unisciPiano(miei, altri) {
       const da = valeDa(miei, parte, campo), a = valeDa(altri, parte, campo);
       const vinceLoro = da !== a ? a > da : campo === 'inizio' ? loro < mio : altri.modificati[parte] > miei.modificati[parte];
       if (vinceLoro) uniti[parte][campo] = loro;
-      if (vinceLoro && (da || Object.keys(miei.giorni).length) && ['deficit', 'fabbisogno', 'extraAllenamento', 'sedute', 'traguardo'].includes(campo)) daSegnare[campo] = loro;
+      if (vinceLoro && (da || Object.keys(miei.giorni).length) && ['deficit', 'fabbisogno', 'extraAllenamento', 'sedute', 'traguardo', 'segue'].includes(campo)) daSegnare[campo] = loro;
     }
   }
   if (!miei.percorso.modifiche && !altri.percorso.modifiche && !Object.keys(daSegnare).length) return uniti;
@@ -411,10 +410,11 @@ function togliEsempi(dati, adesso = Date.now()) {
   const usati = new Set(vivi(combo).flatMap(c => c.ingredienti.map(i => i.alimento)));
   const alimenti = dati.alimenti.map(a => a.esempio && !a.eliminato && !usati.has(a.id) ? via(a) : a);
   const tolte = new Set(dati.combo.filter(c => !vive.has(c.id)).map(c => c.id)), settimana = { ...dati.settimana };
+  const spesa = dati.spesa.map(v => v.esempio && !v.eliminato ? via(v) : v);   // le voci della spesa nate da un alimento di esempio e mai cambiate
   let cambiata = false;
   for (const g of CHIAVI_GIORNI) settimana[g] = Object.fromEntries(Object.entries(settimana[g]).filter(([, id]) => { cambiata = cambiata || tolte.has(id); return !tolte.has(id); }));
   const settimane = dati.settimane.map(s => s.esempio && !s.eliminato ? via(s) : s), inUso = settimane.find(s => s.id === dati.settimanaInUso);
-  return { ...dati, alimenti, combo, settimana, settimane, settimanaInUso: inUso && !inUso.eliminato ? inUso.id : null, giorni: fissaPiano(dati, settimana), modificati: { ...dati.modificati, settimana: cambiata ? adesso : dati.modificati.settimana } };
+  return { ...dati, alimenti, combo, spesa, settimana, settimane, settimanaInUso: inUso && !inUso.eliminato ? inUso.id : null, giorni: fissaPiano(dati, settimana), modificati: { ...dati.modificati, settimana: cambiata ? adesso : dati.modificati.settimana } };
 }
 // quantiEsempi(dati) -> quanti ne toglierebbe
 function quantiEsempi(dati) {

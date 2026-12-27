@@ -104,6 +104,71 @@ function dettiEsercizio(id) {
   return { conta, unita: UNITA_CARICO[conta] || 'kg', perLato, alias };
 }
 
+// Da quali lati si guarda bene l'esecuzione corretta: scelti a occhio, uno per uno, sul disegno di partenza e su quello di arrivo. Fuori restano i lati da cui
+// il corpo o l'attrezzo coprono il movimento, e quelli che non aggiungono nulla. Un esercizio che non c'è ha solo il lato da cui è disegnato.
+const LATI = [['lato', 'Lato'], ['fronte', 'Davanti'], ['retro', 'Dietro'], ['alto', 'Alto']];
+const VISTE_ESERCIZI = {
+  'affondo': ['lato', 'fronte', 'retro'],
+  'alzate-frontali': ['lato', 'fronte', 'alto'],
+  'alzate-laterali': ['fronte', 'retro', 'alto'],
+  'alzate-posteriori': ['lato', 'fronte', 'alto'],
+  'calf-seduto': ['lato', 'fronte'],
+  'chest-press': ['lato', 'fronte', 'alto'],
+  'croci-manubri': ['lato', 'fronte', 'alto'],
+  'crunch-incrociato': ['lato', 'alto'],
+  'crunch': ['lato', 'alto'],
+  'curl-bilanciere': ['lato', 'fronte'],
+  'curl-cavi-alti': ['lato', 'fronte'],
+  'curl-cavo-di-spalle': ['lato', 'fronte'],
+  'curl-cavo': ['lato', 'fronte'],
+  'curl-manubri': ['lato', 'fronte'],
+  'curl-panca-inclinata': ['lato', 'fronte'],
+  'dip-panche': ['lato', 'retro'],
+  'dip-parallele': ['lato', 'fronte', 'retro'],
+  'estensioni-busto-piegato': ['lato', 'alto'],
+  'estensioni-dietro-testa': ['lato', 'fronte', 'retro'],
+  'extrarotazioni-braccio-alto': ['lato', 'fronte', 'alto'],
+  'extrarotazioni': ['fronte', 'alto'],
+  'flessioni-anca-supino': ['lato', 'alto'],
+  'french-press-cavo': ['lato', 'fronte'],
+  'french-press': ['lato', 'fronte'],
+  'hack-squat': ['lato', 'fronte'],
+  'hip-thrust': ['lato', 'fronte'],
+  'intrarotazioni': ['fronte', 'alto'],
+  'lat-machine': ['lato', 'fronte', 'retro'],
+  'leg-curl': ['lato', 'alto'],
+  'leg-raise': ['lato', 'fronte'],
+  'lento-avanti-manubri': ['lato', 'fronte'],
+  'panca-bilanciere': ['lato', 'fronte', 'alto'],
+  'panca-manubri': ['lato', 'fronte', 'alto'],
+  'panca-presa-stretta': ['lato', 'fronte', 'alto'],
+  'piegamenti': ['lato', 'fronte', 'alto'],
+  'plank': ['lato', 'alto'],
+  'preacher-curl': ['lato', 'fronte'],
+  'pressa': ['lato', 'alto'],
+  'pull-down': ['lato', 'fronte'],
+  'pulley-basso': ['lato', 'alto'],
+  'push-down-cavo-singolo': ['lato', 'fronte'],
+  'push-down': ['lato', 'fronte'],
+  'rematore-manubrio': ['lato', 'fronte'],
+  'reverse-crunch-incrociato': ['lato', 'fronte'],
+  'scrollate-braccia-alte': ['lato', 'fronte', 'retro'],
+  'scrollate': ['lato', 'fronte', 'retro'],
+  'squat-bulgaro': ['lato', 'fronte'],
+  'squat-manubrio': ['lato', 'fronte', 'retro'],
+  'stacco-gambe-tese': ['lato', 'fronte'],
+  'stacco': ['lato', 'fronte'],
+  'step-up': ['lato', 'fronte'],
+  'tirate-al-mento': ['lato', 'fronte'],
+  'trazioni': ['lato', 'fronte', 'retro']
+};
+// visteEsercizio('squat-manubrio') -> ['lato', 'fronte', 'retro']     Con quelli già usati dai passi e dagli errori, sempre nell'ordine di LATI.
+function visteEsercizio(id) {
+  if (!ANIMAZIONI[id]) return [];
+  const dette = new Set(VISTE_ESERCIZI[id] ? [...VISTE_ESERCIZI[id], ...Figura.viste(ANIMAZIONI[id])] : [ANIMAZIONI[id].vista]);
+  return LATI.map(([v]) => v).filter(v => dette.has(v));
+}
+
 // registraEsercizio('squat-manubrio', { vista, fasi, pose, ... }): il formato è in docs/figura.md.
 // Non guarda il catalogo: i file dei 29-schede-*.js, dove quasi tutti gli esercizi entrano in catalogo, vengono dopo. Il legame si verifica al primo uso
 // (montaFigura) e nelle prove (animazioniSciolte).

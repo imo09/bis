@@ -1,4 +1,4 @@
-// Prove del cambio di nome: file scritti dall'app quando si chiamava in un altro modo, ambienti nei dati, voci di localStorage che cambiano nome.
+// Prove del cambio di nome: file scritti dall'app quando si chiamava in un altro modo, ambienti di una volta, voci di localStorage che cambiano nome.
 // Il passaggio vero, in un browser e con il magazzino, è in identita-schermo.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -74,13 +74,9 @@ test('copie e pacchetti con il nome di prima si aprono; quelli nuovi portano il 
   for (const tipo of ['tappa-importazione', 'bis-importazione']) assert.equal(c('ciboApriImportazione')(JSON.stringify({ tipo, versione: 1, alimenti: [{ nome: 'x' }] })).alimenti.length, 1, tipo);
 });
 
-test('ambienti: nessuno in partenza, i valori sbagliati tornano a nessuno, copia e unione li conservano', () => {
-  const m = app(), nuovi = piano(m('datiNuovi')()), nessuno = { cibo: null, palestra: null, percorso: null }, scelti = { cibo: 'maggese', palestra: 'ripresa', percorso: 'smalto' };
-  assert.deepEqual(nuovi.imp.ambienti, nessuno);
-  const con = ambienti => ({ ...nuovi, imp: { ...nuovi.imp, ambienti } }), letti = ambienti => piano(m('controlla')(con(ambienti)).imp.ambienti);
-  assert.deepEqual(letti(scelti), scelti);
-  assert.deepEqual(letti({ cibo: 'smalto', palestra: 3, percorso: 'smalto' }), { ...nessuno, percorso: 'smalto' }, 'un ambiente di un\'altra scheda non vale');
-  for (const x of [undefined, null, 'madia', []]) assert.deepEqual(letti(x), nessuno);
-  assert.deepEqual(piano(m('apriPacchetto')(m('pacchetto')(con(scelti))).imp.ambienti), scelti, 'nella copia');
-  assert.deepEqual(piano(m('unisciDati')(con(scelti), con(nessuno)).imp.ambienti), scelti, 'unendo restano i miei');
+test('ambienti di una volta: chi li aveva scelti apre i suoi dati, e il valore resta dov\'era senza cambiare nulla', () => {
+  const m = app(), nuovi = piano(m('datiNuovi')()), ambienti = { cibo: 'maggese', palestra: 'ripresa', percorso: null };
+  assert.equal('ambienti' in nuovi.imp, false);
+  const letti = piano(m('controlla')({ ...nuovi, imp: { ...nuovi.imp, ambienti } }));
+  assert.deepEqual(letti, { ...nuovi, imp: { ...nuovi.imp, ambienti } });
 });

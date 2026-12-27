@@ -218,12 +218,12 @@ for (const tema of TEMI) {
     await fine();
   });
 
-  test(`con un accento rosso l'errore non è rosso: ha il colore del testo, la parola e un bordo più spesso (${tema})`, async () => {
+  test(`in Palestra un errore si distingue dai comandi: il rosso degli errori non è il colore della schermata (${tema})`, async () => {
     const { p, foto, fine } = await app({ tema });
-    await p.evaluate(() => { D.imp.ambienti = { cibo: 'madia', palestra: 'ripresa', percorso: null }; salva(); palInizia('seduta-a', false); }); await finche(p, () => document.getElementById('pal-fatta'));
+    await p.evaluate(() => { palInizia('seduta-a', false); }); await finche(p, () => document.getElementById('pal-fatta'));
     await p.click('#pal-fatta');
-    const [errore, testo, detto, bordo, accento] = await p.evaluate(() => { const e = document.querySelector('.pal-contatore .errore:not(:empty)'), c = document.querySelector('.casella[aria-invalid="true"]'); return [getComputedStyle(e).color, getComputedStyle(document.body).color, getComputedStyle(e, '::before').content, getComputedStyle(c).borderTopWidth, getComputedStyle(document.getElementById('pal-fatta')).backgroundColor]; });
-    assert.deepEqual([errore, detto, bordo], [testo, '"Errore: "', '4px']); assert.notEqual(accento, errore); await composta(p, 'errore in Ripresa'); await foto('20-errore-ripresa');
+    const [errore, no, bordo, accento] = await p.evaluate(() => { const c = v => { const s = document.createElement('i'); s.style.color = `var(${v})`; document.getElementById('vista').append(s); const x = getComputedStyle(s).color; s.remove(); return x; }; return [getComputedStyle(document.querySelector('.pal-contatore .errore:not(:empty)')).color, c('--no'), getComputedStyle(document.querySelector('.casella[aria-invalid="true"]')).borderTopColor, c('--accento')]; });
+    assert.deepEqual([errore, bordo], [no, no]); assert.notEqual(accento, no); await composta(p, 'errore in Palestra'); await foto('20-errore-palestra');
     await fine();
   });
 

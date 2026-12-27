@@ -67,7 +67,7 @@ const PAL_PRIME = 3;
 
 function palVistaElenco() {
   const oggi = giorno(), fase = faseProgramma(D.percorso.inizio, oggi), piano = pianoSettimana(D, oggi);
-  return [palRisposta(oggi, fase, piano), palSettimana(oggi, fase, piano), palCatalogo(), palDiario()];
+  return [palRisposta(oggi, fase, piano), percFuori('palestra'), palSettimana(oggi, fase, piano), palCatalogo(), palDiario()];
 }
 
 function palRisposta(oggi, fase, piano) {
@@ -129,24 +129,27 @@ function palEtichetta(nome) { if (!PAL_ETICHETTE[nome]) return null; const [paro
 function palVistaScheda(e) {
   const scheda = SCHEDE[e.id], anim = ANIMAZIONI[e.id], { principali, secondari } = scheda.muscoli, carichi = palCarichi(e.id);
   const posto = el('div.pal-figura');
-  const muovi = el('button.btn.pal-moto', { type: 'button', id: 'pal-moto' });
+  const muovi = el('button.btn.principale.pal-moto', { type: 'button', id: 'pal-moto' });
   const premi = (gruppo, chiave) => gruppo.forEach((b, k) => b.setAttribute('aria-pressed', String(k === chiave)));
   // i pulsanti seguono la figura: è lei a dire quale variante e quale fase si vedono e se è in moto
   const varianti = new Map([['corretto', el('button.pal-variante.pal-ok', { type: 'button', id: 'pal-corretto', onclick: () => figura.corretto() }, icona('fatto'), 'Corretto')],
     ...scheda.errori.filter(x => (anim.errori || []).some(a => a.chiave === x.chiave)).map(x =>
       [x.chiave, el('button.pal-variante.pal-no', { type: 'button', id: 'pal-errore-' + x.chiave, 'aria-label': 'Errore: ' + x.titolo, onclick: () => figura.errore(x.chiave) }, icona('errore'), el('span', {}, el('span.pal-errore-nome', { testo: 'Errore' }), x.titolo))])]);
   const fasi = new Map(anim.fasi.map(f => [f.chiave, el('button', { type: 'button', id: 'pal-fase-' + f.chiave, testo: f.etichetta, onclick: () => figura.vai(f.chiave) })]));
-  const segui = ({ variante, fase, inMoto }) => {
+  // i lati da cui si vede bene il corretto; da un errore, toccarne uno riporta al corretto
+  const lati = visteEsercizio(e.id), viste = lati.length > 1 && segmenti('pal-vista', 'Da dove si guarda', LATI.filter(([v]) => lati.includes(v)), anim.vista, v => figura.vista(v));
+  const segui = ({ variante, vista, fase, inMoto }) => {
+    if (viste) for (const b of viste.children) b.setAttribute('aria-pressed', String(b.id === 'pal-vista-' + vista));
     premi(varianti, variante);
     premi(fasi, fase);
     muovi.replaceChildren(icona(inMoto ? 'pausa' : 'avvia'), inMoto ? 'Pausa' : 'Avvia');
   };
   muovi.addEventListener('click', () => { figura.stato() && figura.stato().inMoto ? figura.pausa() : figura.avvia(); });
-  const figura = montaFigura(posto, e.id, { quandoCambia: segui });
+  const figura = montaFigura(posto, e.id, { quandoCambia: segui, viste: !!viste });
   palFigura = { id: e.id, nodo: posto, comandi: figura };
   if (figura.stato()) segui(figura.stato());
 
-  const riquadro = el('section.scheda.pal-riquadro', { id: 'pal-riquadro', 'aria-label': 'Figura animata' }, posto,
+  const riquadro = el('section.scheda.pal-riquadro', { id: 'pal-riquadro', 'aria-label': 'Figura animata' }, viste, posto,
     el('div.pal-fasi', { role: 'group', 'aria-label': 'Fasi del movimento' }, [...fasi.values()]),
     el('div.pal-varianti', { role: 'group', 'aria-label': 'Corretto, errori e movimento' }, varianti.get('corretto'), muovi, [...varianti.values()].slice(1)));
   // "Vedi" porta alla figura: da lì un tocco riporta al passo da cui si era partiti

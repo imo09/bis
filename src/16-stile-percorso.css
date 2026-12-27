@@ -4,10 +4,18 @@
 .perc-risposta .btn, .perc-sinistra { justify-self: start; }
 .perc-cifre { list-style: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 12px; }
 .perc-cifre li { display: grid; align-content: start; }
+.perc-cifre li:nth-last-child(2):first-child { margin-right: auto; padding-right: 32px; }   /* due sole cifre stanno vicine */
+.perc-cifre li:nth-last-child(2):first-child + li { margin-right: auto; }
 .perc-cifre .ic { width: 20px; height: 20px; color: var(--testo-2); }
 .perc-cifre .mono { font-size: .9375rem; white-space: nowrap; }
 .perc-cifre .tenue { font-size: .8125rem; white-space: nowrap; }
 h2.etichetta { font-size: 1rem; }
+
+/* cibo e allenamento nel percorso: su una riga se c'è posto, altrimenti su due */
+.perc-parti { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.6em), 1fr)); gap: 0 20px; }
+.perc-parti .ic { width: 22px; height: 22px; color: var(--accento-testo); }
+.perc-fuori { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; padding: 2px 16px; }
+.perc-fuori .cresce { flex-basis: auto; }   /* se non ci sta va a capo il rimando, non la frase */
 
 /* ---------- la strada è una riga, le tappe sono punti; quadrata è solo la pausa. ----------
     le scritte crescono con il disegno, non oltre, perché i posti sono fissi. Per intero si leggono toccando la tappa ---------- */
@@ -31,7 +39,7 @@ h2.etichetta { font-size: 1rem; }
 /* ---------- verifica e proposta ---------- */
 .perc-verdetto { display: flex; align-items: center; gap: 8px; font-size: 1.125rem; }
 .perc-bene .ic { color: var(--ok); }
-.perc-proposta { display: grid; gap: 6px; margin: 8px 0 4px; padding: 12px; border: var(--spessore) solid var(--accento-testo); background: var(--rialzo); }
+.perc-proposta { display: grid; gap: 6px; margin: 8px 0 4px; padding: 12px; border: var(--spessore) solid var(--accento-testo); background: var(--tinta); }
 ul.perc-consigli { display: grid; gap: 4px; padding-left: 20px; }
 .perc-coppia { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr)); gap: 8px; }
 .perc-coppia > * { min-width: 0; }

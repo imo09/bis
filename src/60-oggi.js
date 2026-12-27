@@ -133,9 +133,10 @@ function oggiSpiegaConto({ data, t, o, settimana, piano, tempo }) {
   ], fonti: [o.deficit > 0 && 'deficit', o.extra > 0 && 'extraAllenamento', 'sogliaMinimaKcal', t.kcalStimate > 0 && 'margineStima'].filter(Boolean) };
 }
 function oggiRisposta(c) {
+  if (!segueCibo(D)) return oggiRispostaSeduta(c);
   const { t, o, piano, resto, tempo } = c, futuro = tempo === 'futuro', fuori = o && o.prima && tempo === 'passato', valore = futuro ? piano : t, sotto = oggiSotto(c);
   const pieno = o && Math.max(o.kcal, valore.kcal + (tempo === 'oggi' ? resto.kcal : 0)) * 1.04;
-  return el('section.scheda.oggi-risposta', { 'aria-label': 'Conto del giorno' },
+  return el('section.scheda.oggi-risposta', { 'aria-label': 'Conto del giorno', 'data-colore': 'cibo' },
     el('p.risposta', { id: 'oggi-frase', testo: oggiFrase(c) }),
     oggiProfiloEsempio(c),
     !o && !futuro && el('a.btn.principale', { href: '#percorso', id: 'oggi-profilo', testo: 'Completa il profilo' }),
@@ -144,8 +145,20 @@ function oggiRisposta(c) {
     pieno && !fuori && oggiBarra([!futuro && ['oggi-fatto', 0, t.kcal / pieno], tempo !== 'passato' && ['oggi-resto', futuro ? 0 : t.kcal / pieno, ((futuro ? 0 : t.kcal) + resto.kcal) / pieno], ['oggi-meta', o.kcal / pieno, null]].filter(Boolean)),
     sotto && el('p.tenue', { id: 'oggi-sotto', testo: sotto }));
 }
+// Con il cibo fuori dal percorso la risposta è la seduta, e la barra le sedute della settimana
+function oggiRispostaSeduta(c) {
+  const { nome, stato, inCorso, fatta, allenamento, riposo } = oggiQuale(c), { svolte, previste } = settimanaAllenamento(D, c.data), quando = c.tempo === 'oggi' ? '' : oggiBreve(c.data) + ': ';
+  const frase = inCorso ? nome + '.' : fatta ? nome + ' fatta.' : riposo ? 'riposo.' : allenamento && nome !== 'Allenamento' ? (c.tempo === 'oggi' ? 'oggi tocca la ' : 'in calendario la ') + nome + '.' : 'nessuna seduta registrata.';
+  return el('section.scheda.oggi-risposta', { 'aria-label': 'Allenamento del giorno', 'data-colore': 'palestra' },
+    el('p.risposta', { id: 'oggi-frase', testo: quando ? quando + frase : oggiMaiuscola(riposo ? 'oggi ' + frase : frase) }),
+    c.tempo === 'oggi' && el('p.tenue', { testo: oggiMaiuscola(stato) + '.' }),
+    el('div.oggi-conto', {}, el('p', { id: 'oggi-numeri' }, el('b.oggi-cifra', { testo: String(svolte) }), el('span.oggi-su', { testo: (previste ? ' su ' + previste : '') + (previste === 1 || !previste && svolte === 1 ? ' seduta' : ' sedute') + ' nella settimana' }))),
+    previste > 0 && oggiBarra([['oggi-fatto', 0, svolte / previste]]),
+    oggiApriSeduta(c));
+}
 // Avvisi dei motori: il peso rispetto all'altezza, i giorni molto sotto il minimo. Quelli che riguardano la salute stanno sopra i pasti.
 function oggiAvvisi({ o, tempo }, urgenti) {
+  if (!segueCibo(D)) return urgenti && tempo === 'oggi' && o && o.classe === 'sottopeso' ? [el('p.scheda.oggi-avviso', { role: 'note', testo: 'Per la tua altezza il peso è basso (IMC ' + numero(o.imc, 1) + '): parlane con un medico.' })] : [];
   const bassi = tempo === 'oggi' ? avvisoGiorniBassi(D, giorno()) : null, peso = tempo === 'oggi' && o ? o.avviso : '';
   const quali = urgenti ? [o && o.classe === 'sottopeso' && peso, bassi && bassi.testo] : [o && o.classe !== 'sottopeso' && peso];
   return quali.filter(Boolean).map(testo => el('p.scheda.oggi-avviso', { role: 'note', testo }));
@@ -157,12 +170,17 @@ function oggiProfiloEsempio({ o }) {
   return oggiFinto(o) && el('p.oggi-nota', { id: 'oggi-esempi' }, el('span', { testo: 'Il profilo è di esempio.' }), el('a.rimando', { href: '#percorso', testo: 'Metti i tuoi dati' }));
 }
 function oggiEsempi({ data, o }) {
-  if (oggiFinto(o) || !PASTI_GIORNO.some(p => { const c = oggiPrevista(data, p); return c && c.esempio; })) return null;
+  if (!segueCibo(D) || oggiFinto(o) || !PASTI_GIORNO.some(p => { const c = oggiPrevista(data, p); return c && c.esempio; })) return null;
   return el('p.oggi-nota', { id: 'oggi-esempi' }, el('span', { testo: 'Le combo sono di esempio.' }), el('a.rimando', { href: '#cibo', testo: 'Metti le tue' }));
 }
 
 // ---------- i sette giorni ----------
 function oggiStatoGiorno(data) {
+  if (!segueCibo(D)) {   // con il solo allenamento contano le sedute
+    if (diarioAllenamenti(D).some(a => a.data === data && delProgramma(a))) return { icona: 'fatto', testo: 'seduta fatta' };
+    if (data >= giorno() && pianoSettimana(D, data).voci.some(v => v.data === data)) return { icona: 'palestra', testo: 'seduta in calendario' };
+    return data > giorno() ? { testo: 'da venire' } : { segno: '-', testo: 'nessuna seduta' };
+  }
   if (data > giorno()) return { testo: 'da venire' };
   const t = totaleGiorno(D, data), o = obiettivoGiorno(D, data);
   if (!t.completo || !o) return t.segnati ? { segno: t.segnati + '/5', testo: t.segnati + ' pasti segnati su 5' } : { segno: '-', testo: 'non segnato' };
@@ -177,7 +195,7 @@ function oggiSettimana(data) {
     el('div.oggi-testa', {},
       el('button.bi', { type: 'button', id: 'oggi-prima', 'aria-label': 'Settimana precedente', onclick: () => oggiVai(piuGiorni(data, -7)) }, icona('indietro')),
       el('h2', { id: 'oggi-giorno', testo: nome }),
-      oggiSpiega(info('oggi-settimana'), () => ({ righe: [oggiFascia()], fonti: ['fasciaObiettivo'] })), el('span.cresce'),
+      oggiSpiega(info('oggi-settimana'), () => segueCibo(D) ? { righe: [oggiFascia()], fonti: ['fasciaObiettivo'] } : {}), el('span.cresce'),
       data !== oggi && el('button.btn.piatto', { type: 'button', id: 'oggi-torna', testo: 'Oggi', 'aria-label': 'Torna a oggi', onclick: () => oggiVai(oggi) }),
       !corrente && el('button.bi', { type: 'button', id: 'oggi-dopo', 'aria-label': 'Settimana successiva', onclick: () => oggiVai(dopo > oggi ? oggi : dopo) }, icona('avanti'))),
     el('div.oggi-striscia', {}, GIORNI_SETTIMANA.map((g, i) => {
@@ -204,15 +222,15 @@ function oggiRigaPasto(data, pasto, t) {
       el('span', {}, t.segnato && icona(t.stato === 'saltato' ? 'saltato' : 'fatto'))));
 }
 function oggiPasti({ data, t }) {
-  return el('section.scheda', { id: 'oggi-pasti', 'aria-label': 'Pasti, ' + t.segnati + ' su 5 segnati' }, el('ul.oggi-elenco', {}, PASTI_GIORNO.map(p => oggiRigaPasto(data, p, t.pasti[p]))));
+  return segueCibo(D) && el('section.scheda', { id: 'oggi-pasti', 'data-colore': 'cibo', 'aria-label': 'Pasti, ' + t.segnati + ' su 5 segnati' }, el('ul.oggi-elenco', {}, PASTI_GIORNO.map(p => oggiRigaPasto(data, p, t.pasti[p]))));
 }
 
 // ---------- allenamento e misure ----------
 // Le stesse parole di Palestra. L'interruttore dice se l'obiettivo comprende la seduta: finché non lo si tocca decide il calendario.
-function oggiAllenamento({ data, o, tempo }) {
+function oggiQuale({ data, o, tempo }) {
   const modelli = palModelli(faseProgramma(D.percorso.inizio, data).settimana || 1), modello = id => modelli.find(s => s.id === id) || modelli[0];
   const inCorso = tempo === 'oggi' ? palInCorso() : null, fatta = diarioAllenamenti(D).filter(a => a.data === data && delProgramma(a)).at(-1);
-  const { allenamento, origine } = o || allenamentoDelGiorno(D, data), piano = pianoSettimana(D, tempo === 'futuro' ? giorno() : data), prevista = piano.voci.find(v => v.data === data && v.stato !== 'svolta');
+  const { allenamento, origine } = seguePalestra(D) && o || allenamentoDelGiorno(D, data), piano = pianoSettimana(D, tempo === 'futuro' ? giorno() : data), prevista = piano.voci.find(v => v.data === data && v.stato !== 'svolta');
   const nomeProssima = modello(piano.prossima.seduta).nome, esercizi = id => conta(modello(id).esercizi.length, 'esercizio', 'esercizi');
   const [nome, stato] = inCorso ? [modello(inCorso.seduta).nome + ' in corso', conta(inCorso.serie.length, 'serie fatta', 'serie fatte') + ', iniziata alle ' + ora(inCorso.iniziata)]
     : fatta ? [modello(fatta.seduta).nome, 'fatta, ' + conta(fatta.serie.length, 'serie', 'serie')]
@@ -220,16 +238,28 @@ function oggiAllenamento({ data, o, tempo }) {
     : prevista ? [modello(prevista.seduta).nome, 'in calendario, ' + esercizi(prevista.seduta)]
     : allenamento ? [nomeProssima, 'fuori calendario, ' + esercizi(piano.prossima.seduta)]
     : ['Riposo', tempo === 'oggi' ? 'poi ' + nomeProssima + ', ' + oggiData(piano.prossima.data, { weekday: 'long', day: 'numeric' }) : 'nessuna seduta in calendario'];
-  return el('section.scheda', { id: 'oggi-allenamento', 'aria-label': 'Allenamento' },
-    el('div.oggi-titolo', {}, el('div.oggi-due', {}, el('div.oggi-nome', {}, icona(nome === 'Riposo' ? 'pausa' : 'palestra'), el('h2', { testo: nome }), oggiSpiega(info('oggi-allenamento'), () => ({ righe: ['Kcal in più con la seduta: ' + oggiNumero(D.percorso.extraAllenamento ?? parametro('extraAllenamento')) + '.'], fonti: ['extraAllenamento'] }))), el('span.tenue', { testo: stato })),
-      !inCorso && !fatta && tempo !== 'futuro' && interruttore('oggi-interruttore', 'Giorno di allenamento', allenamento, si => oggiCambia(data, g => { g.allenamento = si; }))),
-    tempo === 'oggi' && el('a.btn.oggi-seduta' + (inCorso || allenamento && !fatta ? '.principale' : ''), { href: '#palestra/seduta', id: 'oggi-seduta' }, icona(fatta && !inCorso ? 'leggi' : 'avvia'), inCorso ? 'Riprendi' : fatta ? 'Rivedi la seduta' : 'Apri la seduta'));
+  return { nome, stato, inCorso, fatta, allenamento, riposo: nome === 'Riposo' };
+}
+function oggiApriSeduta(c) {
+  const { inCorso, fatta, allenamento } = oggiQuale(c);
+  return c.tempo === 'oggi' && el('a.btn.oggi-seduta' + (inCorso || allenamento && !fatta ? '.principale' : ''), { href: '#palestra/seduta', id: 'oggi-seduta' }, icona(fatta && !inCorso ? 'leggi' : 'avvia'), inCorso ? 'Riprendi' : fatta ? 'Rivedi la seduta' : 'Apri la seduta');
+}
+// Con l'allenamento fuori dal percorso il blocco c'è solo se una seduta è in corso o quel giorno è stata fatta: ciò che si è fatto si vede sempre.
+// Con il solo allenamento non serve: la seduta è già la risposta in alto.
+function oggiAllenamento(c) {
+  if (!segueCibo(D)) return null;
+  const { data, tempo } = c, { nome, stato, inCorso, fatta, allenamento } = oggiQuale(c), dentro = seguePalestra(D);
+  if (!dentro && !inCorso && !fatta) return null;
+  return el('section.scheda', { id: 'oggi-allenamento', 'aria-label': 'Allenamento', 'data-colore': 'palestra' },
+    el('div.oggi-titolo', {}, el('div.oggi-due', {}, el('div.oggi-nome', {}, icona(nome === 'Riposo' ? 'pausa' : 'palestra'), el('h2', { testo: nome }), dentro && oggiSpiega(info('oggi-allenamento'), () => ({ righe: ['Kcal in più con la seduta: ' + oggiNumero(D.percorso.extraAllenamento ?? parametro('extraAllenamento')) + '.'], fonti: ['extraAllenamento'] }))), el('span.tenue', { testo: stato })),
+      dentro && !inCorso && !fatta && tempo !== 'futuro' && interruttore('oggi-interruttore', 'Giorno di allenamento', allenamento, si => oggiCambia(data, g => { g.allenamento = si; }))),
+    oggiApriSeduta(c));
 }
 
 const oggiMisura = (n, unita) => n > 0 ? numero(n, 1) + ' ' + unita : '-';
 function oggiMisure({ data }) {
   const g = D.giorni[data] || {};
-  return el('section.scheda.oggi-titolo', { id: 'oggi-misure', 'aria-label': 'Misure' },
+  return el('section.scheda.oggi-titolo', { id: 'oggi-misure', 'aria-label': 'Misure', 'data-colore': 'percorso' },
     el('div.oggi-due', {}, el('div.oggi-nome', {}, icona('peso'), el('h2', { testo: 'Misure' }), oggiSpiega(info('oggi-misure'), () => ({ fonti: ['giorniPesata'] }))), el('span.tenue', { testo: 'Peso ' + oggiMisura(g.peso, 'kg') + ', vita ' + oggiMisura(g.vita, 'cm') })),
     pulsante(g.peso > 0 || g.vita > 0 ? 'Cambia' : 'Segna', g.peso > 0 || g.vita > 0 ? 'modifica' : 'aggiungi', { id: 'oggi-misura', 'aria-label': 'Segna peso e vita', onclick: () => oggiFoglioMisure(data) }));
 }
@@ -251,7 +281,7 @@ function oggiFoglioMisure(data) {
   };
   ciboFoglio('Misure, ' + oggiLunga(data), [
     el('div.oggi-coppia', {}, OGGI_MISURE.map(([nome, titolo, unita], i) => el('div', {}, el('label.etichetta', { for: 'oggi-' + nome, testo: titolo + ', ' + unita }), caselle[i]))), errore],
-  el('button.btn.principale', { type: 'submit', id: 'oggi-salva-misure', testo: 'Salva' }), { invia });
+  el('button.btn.principale', { type: 'submit', id: 'oggi-salva-misure', testo: 'Salva' }), { invia, colore: 'percorso' });
   caselle[0].focus();
 }
 
@@ -259,7 +289,7 @@ function oggiFoglioMisure(data) {
 // Un pasto senza tutti i valori non spegne il resto: una riga dice che cosa manca, il giudizio resta dove è già certo.
 function oggiSoglie({ data, t, o, tempo }) {
   const soglie = soglieDelGiorno(D, data);
-  if (!soglie || tempo === 'futuro') return null;
+  if (!soglie || tempo === 'futuro' || !segueCibo(D)) return null;
   const e = confrontaSoglie(t, soglie, { obiettivo: o && o.kcal, parziale: !t.completo });
   const voci = [['p', 'Proteine'], ['c', 'Carboidrati'], ['g', 'Grassi'], ['fibre', 'Fibre'], ['sale', 'Sale']];
   const g = (k, n) => numero(n, k === 'sale' ? 1 : 0), almeno = k => t.incompleti.includes(k) ? 'almeno ' : '', quante = stati => voci.filter(([k]) => stati.includes(e[k].stato)).length;
@@ -267,13 +297,15 @@ function oggiSoglie({ data, t, o, tempo }) {
     : quante(['dentro']) === 5 ? 'tutte in linea' : 'proteine ' + almeno('p') + g('p', t.p) + ' g su ' + g('p', soglie.p.min);
   const mancano = PASTI_GIORNO.filter(p => voci.some(([k]) => t.pasti[p].incompleti.includes(k)));
   const manca = mancano.map(p => CIBO_NOMI_PASTI[p].toLowerCase() + ' (' + ciboKcal(t.pasti[p]) + ')').join(', ');
-  return sezione('oggi-soglie', 'Soglie', riassunto,
+  const blocco = sezione('oggi-soglie', 'Soglie', riassunto,
     el('ul.oggi-soglie', {}, el('li.oggi-soglie-testa', { id: 'oggi-soglie-manca' }, el('span.tenue', { testo: manca ? 'Senza tutti i valori: ' + manca + '.' : 'Gli intervalli per il tuo peso' }), oggiSpiegaSoglie()), voci.map(([k, nome]) => {
       const { valore, min, max } = e[k], limite = min === null ? 'al massimo ' + g(k, max) : 'ne servono ' + (max === null ? 'almeno ' + g(k, min) : g(k, min) + '-' + g(k, max));
       const scala = Math.max((max || min) * 1.25, valore), stato = oggiStato(e[k], k === 'sale' ? 1 : 0);
       return el('li', { id: 'oggi-soglia-' + k }, el('div.oggi-soglia-testa', {}, el('b', { testo: nome }), el('span.tenue', { testo: almeno(k) + g(k, valore) + ' g, ' + limite }), stato.dataset.stato !== 'incompleto' && stato),
         oggiBarra([['oggi-fascia', (min || 0) / scala, max === null ? 1 : max / scala], ['oggi-fatto', 0, valore / scala]]));
     })));
+  blocco.dataset.colore = 'cibo';
+  return blocco;
 }
 
 function vistaOggi() {

@@ -202,11 +202,11 @@ function bilancioSettimana(dati, data) {
 //   dei contati è pieno, contano tutti
 //   allenamento e obiettivo: gli stessi di obiettivoGiorno per quella data, così tutte le schermate dicono lo stesso numero
 //   pieno: cinque pasti scelti, con kcal note     media, obiettivo, differenza, margineKcal: kcal al giorno nei soli giorni pieni, null se non ce ne sono
-//   obiettivo, stati e differenza sono null se il profilo è incompleto     stato: 'sotto' | 'dentro' | 'sopra', con la fascia attorno all'obiettivo
+//   obiettivo, stati e differenza sono null se il profilo è incompleto o se il cibo è fuori dal percorso     stato: 'sotto' | 'dentro' | 'sopra', con la fascia attorno all'obiettivo
 function settimanaTipo(dati, data) {
   const lunedi = lunediDi(data), soglie = soglieDelGiorno(dati, data);
   const giorni = GIORNI_SETTIMANA.map((nome, i) => {
-    const d = piuGiorni(lunedi, i), previsto = previstoGiorno(dati, d), o = obiettivoGiorno(dati, d);
+    const d = piuGiorni(lunedi, i), previsto = previstoGiorno(dati, d), o = segueCibo(dati) ? obiettivoGiorno(dati, d) : null;
     const pieno = previsto.previsti === PASTI_GIORNO.length && !previsto.incompleti.includes('kcal');
     const obiettivo = o && o.kcal, allenamento = o ? o.allenamento : allenamentoDelGiorno(dati, d).allenamento;
     return { nome, data: d, prima: !!o && o.prima, previsto, pieno, allenamento, obiettivo, stati: o && soglie ? confrontaSoglie(previsto, soglie, { obiettivo, parziale: !pieno }) : null };

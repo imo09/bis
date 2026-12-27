@@ -4,8 +4,8 @@
 const PROFILO_NEUTRO = { sesso: 'M', eta: 40, altezza: 175, peso: 80, attivita: parametro('attivita'), fabbisogno: null };
 
 // inizio va riempito alla prima apertura, per esempio con giorno(): qui non si può sapere che giorno sarà
-// traguardo: il peso a cui si vuole arrivare, null se non è stato scelto     esclusi: nessuno, li decide chi usa l'app
-const PERCORSO_PARTENZA = { inizio: null, traguardo: null, deficit: parametro('deficitPartenza'), extraAllenamento: parametro('extraAllenamento'), sedute: 3, esclusi: [] };
+// segue: che cosa conta nel percorso, 'tutto' | 'cibo' | 'palestra'     traguardo: il peso a cui si vuole arrivare, null se non è stato scelto     esclusi: nessuno, li decide chi usa l'app
+const PERCORSO_PARTENZA = { inizio: null, traguardo: null, deficit: parametro('deficitPartenza'), extraAllenamento: parametro('extraAllenamento'), sedute: 3, esclusi: [], segue: 'tutto' };
 
 // id, nome, reparto, porzione, unità, poi per 100 g: kcal, proteine, carboidrati, grassi, fibre, sale
 const ALIMENTI_ESEMPIO = [

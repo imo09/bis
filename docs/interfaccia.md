@@ -91,7 +91,7 @@ const f = finestra({
 
 | Gruppo | Nomi |
 |---|---|
-| Cornice | `ingranaggio` `info` `indietro` `avanti` `freccia` `oggi` `cibo` `palestra` `percorso` |
+| Cornice | `ingranaggio` `info` `indietro` `avanti` `freccia` `oggi` `cibo` `palestra` `percorso` `spesa` |
 | Azioni | `aggiungi` `meno` `modifica` `duplica` `cestino` `archivio` `ripristina` `importa` `esporta` `cerca` `leggi` `fotocamera` `assistente` `sincronizza` `nuvola` `avvia` `pausa` `salta` `precedente` |
 | Cose | `settimana` `calendario` `peso` `vita` `energia` `timer` `cardio` `bersaglio` `grafico` `storico` `taratura` `profilo` `soglie` `registro` `combo` `dati` `aspetto` `pacchetto` `escluso` |
 | Pasti | `colazione` `spuntino1` `pranzo` `spuntino2` `cena` |
@@ -101,32 +101,32 @@ const f = finestra({
 | Attrezzi | `manubri` `bilanciere` `cavi` `sbarra` `ruota` `panca` `macchina` `corpo libero` |
 | Stati | `fatto` `errore` `saltato` `sotto` `sopra` `inCorso` `manca` `rapido` `fermo` `minimo` |
 
-## G. Identità e ambienti
+## G. Identità e colori
 
 ### L'identità di base
 
-36. **L'idea**: una nota breve. Bianco, nero, numeri neri e pieni; l'unico colore è il rosso di ciò che è sbagliato o sfora davvero (`--no`). Sotto l'obiettivo e "un po' alto" restano neri, con la loro freccia. Il marchio è una riga e un punto: scritto, fatto.
-37. **Piani**: `--fondo`, `--carta` e `--rialzo` hanno lo stesso colore. A separare sono le righe: 2 px in `--testo` fra una sezione e l'altra, a tutta larghezza (`.scheda`), 1 px in `--linea` fra le voci di un elenco. Una scheda non è una scatola: il contenuto sta a 16 px dal bordo dello schermo.
+36. **L'idea**: una nota breve. Bianco, nero, numeri neri e pieni; un colore per schermata (punti 44-48), il verde di ciò che va bene (`--ok`) e il rosso di ciò che è sbagliato o sfora davvero (`--no`), uguali ovunque. Sotto l'obiettivo e "un po' alto" restano neri, con la loro freccia. Il marchio è una riga e un punto: scritto, fatto.
+37. **Piani**: `--fondo`, `--carta` e `--rialzo` hanno lo stesso colore. A separare sono le righe: 2 px fra una sezione e l'altra, a tutta larghezza (`.scheda`), in `--testo` o nel colore della schermata, 1 px in `--linea` fra le voci di un elenco. Una scheda non è una scatola: il contenuto sta a 16 px dal bordo dello schermo.
 38. **Forma**: spigoli vivi, contorni di `var(--spessore)`, nessuna ombra. È tondo solo ciò che è un punto: il cerchio che segna il pasto, il pallino di interruttore e cursore, la tappa e il suo segno, il promemoria sull'ingranaggio. Una prova rifiuta ombre e raggi diversi da 0 e 50%.
 39. **Icone**: tratto 2, estremi e angoli squadrati. Un "punto" si disegna con un tratto cortissimo (`v.1`).
-40. **Carattere**: Epilogue, incorporato: 400 per le parole, 600 per nomi, etichette e valori, 800 per i titoli e la risposta. Cifre tabulari ovunque, ereditate da `body`. Nello stile si scrive `var(--carattere)`; i titoli usano `var(--titoli)` e `var(--peso-titoli)`.
+40. **Carattere**: Epilogue, incorporato: 400 per le parole, 600 per nomi, etichette e valori, 800 per i titoli e la risposta. Cifre tabulari ovunque, ereditate da `body`. Nello stile si scrive `var(--carattere)`.
 41. **Pulsanti senza bordo**: `.btn.piatto` e i rimandi sono sottolineati, perché il colore da solo non li distingue dal testo.
 42. **Figura animata**: ruoli propri, `--fig-arto`, `--fig-busto`, `--fig-bordo`, `--fig-attrezzo`. Arti e attrezzi in mano pieni, busto vuoto a contorno; panche, telai e pavimento in `--contorno`, così non si confondono con il corpo.
 43. **Tono**: il minimo che si capisce, nessun aggettivo. Uno stato vuoto comincia con "Vuoto." e dice che cosa fare o che cosa ci andrà.
 
-### Gli ambienti
+### I colori delle schermate
 
-44. **Che cosa sono**: Cibo, Palestra e Percorso possono prendere tre cose da un'altra identità: i tre ruoli dell'accento, il carattere dei titoli, un fregio accanto al titolo. Tutto il resto è di base: fondo, testo, righe, forma, icone, barra in basso, fogli, avvisi, figura animata. Oggi, Impostazioni e Guida non hanno ambiente.
-45. **Come si applicano**: `ambienteMetti` (`53-ambienti.js`), chiamata da `disegna`, scrive `data-ambiente` su `#vista`, `#titolo` e `#fregio`, mai sulla radice: ciò che sta fuori non può ereditarlo. Colori e caratteri sono in `19-stile-ambienti.css`, l'unico altro file di stile che può scrivere colori, e solo per i ruoli `--accento`, `--su-accento`, `--accento-testo`.
-46. **Chi scrive una schermata** non deve fare nulla, se usa i ruoli: `--accento` per ciò che è scelto o principale, `--accento-testo` per un rimando o un contorno. Un segno che non deve cambiare con l'ambiente usa `--testo` o `--contorno`.
+44. **Che cosa sono**: Cibo è verde, Palestra bordeaux (rosa freddo nel tema scuro), Percorso blu (giallo nel tema scuro). Non sono una scelta. Cambiano solo quattro ruoli: `--accento`, `--su-accento`, `--accento-testo`, `--tinta`. Fondo, testo, forma, icone, carattere e figura animata restano di base. Impostazioni, Guida, avvisi e la cornice di Oggi restano in bianco e nero.
+45. **Come si applicano**: `VISTE[...].colore` (`90-avvio.js`); `disegna` scrive `data-colore` su `.testata` e `#vista`, `disegnaBarraBassa` su ogni voce, `finestra` sul foglio (`opzioni.colore`, altrimenti quello della schermata). In Oggi lo porta ogni blocco: conto, pasti e soglie sono Cibo, la seduta è Palestra, le misure sono Percorso. I valori stanno in `19-stile-colori.css`, l'unico altro file di stile che può scrivere colori, e solo per quei quattro ruoli.
+46. **Dove si vede**: titolo e riga della testata, righe fra le sezioni, icone delle sezioni, voce attiva della barra in basso, comandi pieni. Il blocco che risponde, in cima, ha il fondo `--tinta`.
+46.1. **Chi scrive una schermata** non deve fare nulla, se usa i ruoli: `--accento` per ciò che è scelto o principale, `--accento-testo` per un rimando, un'icona o un contorno, `--tinta` per il fondo di un blocco che risponde o propone.
 
-| Ambiente | Scheda | Titoli | Accento chiaro | Accento scuro | Contrasto più basso |
+| Schermata | Accento chiaro | Tinta chiara | Accento scuro | Tinta scura | Contrasto più basso |
 |---|---|---|---|---|---|
-| madia | Cibo | Young Serif 400 | `#C22F1D` | `#FF8467` | 5,37 |
-| maggese | Cibo | Overlock 900 | `#3F6420` | `#B5D16B` | 6,21 |
-| ripresa | Palestra | Graduate 400 | `#7B1530` | `#F08FA3` | 7,54 |
-| smalto | Percorso | Sansita 700 | `#1738B0` | `#FFCE47` | 9,42 |
+| Cibo | `#3F6420` | `#EEF4E3` | `#B5D16B` | `#182010` | 5,23 |
+| Palestra | `#7B1530` | `#F9EDF0` | `#E8A5C6` | `#2A141F` | 5,15 |
+| Percorso | `#1738B0` | `#EAEFFC` | `#FFCE47` | `#111A38` | 5,11 |
 
-47. **Contrasto**: accento e accento-testo sui tre fondi, su-accento sull'accento, almeno 4,50 nei due temi. Lo misura `prove/contrasti.test.mjs`. I colori delle identità di partenza ci arrivano tutti così come sono.
-47.1. **Accento rosso**: in Madia e Ripresa il rosso è dei comandi. Lì un errore prende il colore del testo e si riconosce dalla forma: icona, parola "Errore", bordo spesso del campo. Le regole stanno in `19-stile-ambienti.css`; un ambiente nuovo con un accento rosso vi si aggiunge.
-48. **Un ambiente nuovo**: il nome in `AMBIENTI` (`30-archivio.js`), il blocco chiaro e quello scuro in `19-stile-ambienti.css` con il suo carattere, il marchio in `AMBIENTI_FREGI`, la voce `ambienti` della Guida, le prove.
+47. **Contrasto**: testo, testo secondario, accento, ok e no sui tre fondi e sulla tinta, su-accento sull'accento, almeno 4,50 nei due temi; il contorno almeno 3,00. Lo misura `prove/contrasti.test.mjs`.
+47.1. **Giusto e sbagliato**: `--ok` è verde e `--no` è rosso in ogni schermata, sempre con il loro segno (spunta, X) e una parola. Nella scheda di un esercizio "Corretto" premuto è pieno di verde, un errore premuto è pieno di rosso, "Avvia" e "Pausa" sono pieni del colore di Palestra: tre comandi, tre colori. L'accento di Palestra nel tema scuro resta lontano dal rosso degli errori: una prova lo controlla.
+48. **Un colore nuovo**: il blocco chiaro e quello scuro in `19-stile-colori.css`, `colore` in `VISTE`, le prove.

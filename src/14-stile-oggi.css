@@ -1,6 +1,7 @@
 /* OGGI: la schermata di ogni giorno. Solo ruoli di colore, classi con il prefisso oggi-. */
 .oggi-risposta { padding: 10px 16px; display: grid; gap: 4px; }
 .oggi-risposta .btn { justify-self: start; }
+.oggi-risposta .oggi-seduta { margin: 8px 0 4px; }
 .oggi-conto { display: flex; align-items: center; justify-content: space-between; margin: -8px 0; min-height: 44px; }
 .oggi-conto .i { margin-right: -12px; }
 .oggi-cifra { font-size: 1.25rem; font-weight: 600; }

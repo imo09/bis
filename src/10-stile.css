@@ -6,16 +6,17 @@
 @font-face { font-family: "Epilogue"; font-weight: 600; font-display: swap; src: url(font/Epilogue-600.woff2) format("woff2"); ascent-override: 92%; descent-override: 26%; line-gap-override: 0%; }
 @font-face { font-family: "Epilogue"; font-weight: 800; font-display: swap; src: url(font/Epilogue-800.woff2) format("woff2"); ascent-override: 92%; descent-override: 26%; line-gap-override: 0%; }
 
-/* ---------- temi (Regola R6): gli stessi ruoli nei due temi, cambia solo il valore. Bianco, nero e un rosso solo, per ciò che è sbagliato ----------
+/* ---------- temi (Regola R6): gli stessi ruoli nei due temi, cambia solo il valore. Bianco e nero, un verde per ciò che va bene e un rosso per ciò che è sbagliato ----------
    fondo, carta, rialzo: i tre piani, dal più basso al più alto. Qui hanno lo stesso colore: li separano le righe, non le tinte
    testo, testo-2: testo principale e secondario
    linea: separatori decorativi (nessuna soglia di contrasto)
    contorno: bordi e segni dei controlli (almeno 3,00 sui tre piani)
    accento, su-accento: campitura dei controlli scelti e del pulsante principale, e il testo che ci sta sopra
    accento-testo: l'accento quando serve per scrivere o per un contorno (almeno 4,50 sui tre piani)
+   tinta: il fondo del blocco che risponde, in cima alla schermata; ci si scrive sopra come sulla carta
    ok, no: positivo e negativo, sempre accanto a una parola
-   fig-...: arti, busto, contorno del busto e attrezzi della figura animata. Non seguono gli ambienti
-   Gli ambienti (19-stile-ambienti.css) cambiano solo i tre ruoli dell'accento, dentro la loro scheda.
+   fig-...: arti, busto, contorno del busto e attrezzi della figura animata. Non seguono i colori delle schermate
+   I colori delle schermate (19-stile-colori.css) cambiano solo i tre ruoli dell'accento e la tinta.
    Le coppie controllate sono dichiarate in prove/contrasti.test.mjs: chi cambia un colore rifà la prova. */
 :root {
   --fondo: #FFFFFF;
@@ -28,7 +29,8 @@
   --accento: #000000;
   --su-accento: #FFFFFF;
   --accento-testo: #000000;
-  --ok: #000000;
+  --tinta: #F3F3F3;
+  --ok: #3A5C1D;
   --no: #C8102E;
   --fig-arto: #000000;
   --fig-busto: #FFFFFF;
@@ -47,7 +49,8 @@
   --accento: #FFFFFF;
   --su-accento: #000000;
   --accento-testo: #FFFFFF;
-  --ok: #FFFFFF;
+  --tinta: #1C1C1C;
+  --ok: #B5D16B;
   --no: #FF6B78;
   --fig-arto: #FFFFFF;
   --fig-busto: #000000;
@@ -57,7 +60,7 @@
 }
 
 /* ---------- forma: spigoli vivi, righe da 2 px, nessuna ombra. Tondi solo i segni che sono un punto: il fatto, il pallino, la tappa ---------- */
-html { --spessore: 2px; --carattere: "Epilogue", "Helvetica Neue", Arial, sans-serif; --titoli: var(--carattere); --peso-titoli: 800; }
+html { --spessore: 2px; --carattere: "Epilogue", "Helvetica Neue", Arial, sans-serif; }
 
 /* ---------- base: i caratteri sono in rem, così seguono la dimensione di base scelta nel telefono o nel browser ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -65,7 +68,7 @@ html { --spessore: 2px; --carattere: "Epilogue", "Helvetica Neue", Arial, sans-s
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--fondo); color: var(--testo); font: 1rem/1.4 var(--carattere); font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, p, ul { margin: 0; padding: 0; }
-h1, h2, h3, .risposta, .sezione-titolo { font-family: var(--titoli); font-weight: var(--peso-titoli); }
+h1, h2, h3, .risposta, .sezione-titolo { font-weight: 800; }
 h1, h2, h3 { overflow-wrap: break-word; }   /* un titolo si spezza solo fra le parole, finché può */
 button, input { font: inherit; font-variant-numeric: inherit; color: inherit; }
 button, summary, a { cursor: pointer; }
@@ -203,7 +206,7 @@ body:has(.avviso) #vista { padding-bottom: calc(128px + env(safe-area-inset-bott
 #barra-bassa a { flex: 1 1 0; min-width: 44px; height: 60px; display: grid; place-content: center; justify-items: center; gap: 2px; color: var(--testo-2); font-size: min(.8125rem, 4.4vw); line-height: 1.2; text-decoration: none; }
 #barra-bassa a:focus-visible { outline-offset: -2px; }
 #barra-bassa .ic { width: 52px; height: 28px; padding: 2px 0; border: var(--spessore) solid transparent; }
-#barra-bassa [aria-current] { color: var(--testo); font-weight: 600; }
+#barra-bassa [aria-current] { color: var(--accento-testo); font-weight: 600; }
 #barra-bassa [aria-current] .ic { background: var(--accento); color: var(--su-accento); border-color: var(--accento-testo); }
 /* dove c'è la barra bassa, la pagina, gli avvisi e lo scorrimento le lasciano il posto */
 html:has(#barra-bassa:not([hidden])) { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }

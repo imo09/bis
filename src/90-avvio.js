@@ -7,12 +7,13 @@
 // barra e icona: la voce nella barra bassa, che compare solo in queste schermate. titolo: un testo, oppure una funzione della chiave;
 // una schermata che lo sa solo mentre si disegna può scriverlo da sé in #titolo. senzaBarra: quando la barra bassa lascia il posto alla schermata.
 // azione: un pulsante in barra al posto dell'ingranaggio, sempre a portata (la seduta in corso ci mette "Termina").
+// colore: quello della schermata (19-stile-colori.css); Oggi, Impostazioni e Guida restano in bianco e nero.
 // daCapo: che cosa rimettere com'era quando si tocca la voce della schermata già aperta (Oggi torna al giorno di oggi).
 const VISTE = {
   '': { titolo: '{{NOME}}', barra: 'Oggi', icona: 'oggi', daCapo: () => { oggiScelto = null; }, vista: chiave => vistaOggi(chiave) },
-  cibo: { titolo: 'Cibo', barra: 'Cibo', icona: 'cibo', vista: chiave => vistaCibo(chiave) },
-  palestra: { titolo: chiave => ESERCIZI[chiave] ? ESERCIZI[chiave].nome : 'Palestra', senzaBarra: chiave => typeof palSenzaBarra === 'function' && palSenzaBarra(chiave), azione: chiave => typeof palAzioneBarra === 'function' && palAzioneBarra(chiave), barra: 'Palestra', icona: 'palestra', vista: chiave => vistaPalestra(chiave) },
-  percorso: { titolo: 'Percorso', barra: 'Percorso', icona: 'percorso', vista: chiave => vistaPercorso(chiave) },
+  cibo: { titolo: chiave => chiave === 'spesa' ? 'Spesa' : 'Cibo', barra: 'Cibo', icona: 'cibo', colore: 'cibo', vista: chiave => vistaCibo(chiave) },
+  palestra: { titolo: chiave => ESERCIZI[chiave] ? ESERCIZI[chiave].nome : 'Palestra', senzaBarra: chiave => typeof palSenzaBarra === 'function' && palSenzaBarra(chiave), azione: chiave => typeof palAzioneBarra === 'function' && palAzioneBarra(chiave), barra: 'Palestra', icona: 'palestra', colore: 'palestra', vista: chiave => vistaPalestra(chiave) },
+  percorso: { titolo: 'Percorso', barra: 'Percorso', icona: 'percorso', colore: 'percorso', vista: chiave => vistaPercorso(chiave) },
   impostazioni: { titolo: 'Impostazioni', vista: () => vistaImpostazioni() },
   guida: { titolo: 'Guida', vista: chiave => vistaGuida(chiave) }
 };
@@ -44,7 +45,7 @@ document.addEventListener('click', evento => {
 // La barra bassa: una voce per ogni schermata principale. Toccare la voce già aperta riporta dalla sotto-pagina alla sua schermata.
 function disegnaBarraBassa(nome, chiave) {
   const barra = document.getElementById('barra-bassa');
-  if (!barra.children.length) barra.append(...Object.entries(VISTE).filter(([, v]) => v.barra).map(([n, v]) => el('a', { href: '#' + n, id: 'vai-' + (n || 'oggi') }, icona(v.icona), el('span', { testo: v.barra }))));
+  if (!barra.children.length) barra.append(...Object.entries(VISTE).filter(([, v]) => v.barra).map(([n, v]) => el('a', { href: '#' + n, id: 'vai-' + (n || 'oggi'), 'data-colore': v.colore }, icona(v.icona), el('span', { testo: v.barra }))));
   const { barra: voceBarra, senzaBarra } = VISTE[nome];
   barra.hidden = !voceBarra || !!senzaBarra && senzaBarra(chiave);
   for (const voce of barra.children) if (voce.getAttribute('href') === '#' + nome) voce.setAttribute('aria-current', 'page'); else voce.removeAttribute('aria-current');
@@ -87,7 +88,7 @@ function riprendiBozza(f) {
   });
 }
 function disegna() {
-  const [nome, chiave] = percorso(), { titolo: scritto, vista, barra, azione } = VISTE[nome], comando = azione && azione(chiave);
+  const [nome, chiave] = percorso(), { titolo: scritto, vista, barra, azione, colore } = VISTE[nome], comando = azione && azione(chiave);
   const titolo = typeof scritto === 'function' ? scritto(chiave) : scritto;
   const pagina = document.getElementById('vista'), fuoco = document.activeElement && document.activeElement.id;
   chiudiInfo();
@@ -98,7 +99,7 @@ function disegna() {
   document.getElementById('marchio').toggleAttribute('hidden', nome !== '');
   document.title = nome === '' ? titolo : titolo + ' - {{NOME}}';
   document.getElementById('indietro').hidden = !!barra && !chiave;   // le schermate della barra bassa non ne hanno bisogno, le loro sotto-pagine sì
-  ambienteMetti(nome, chiave);
+  for (const nodo of [pagina, document.querySelector('.testata')]) if (colore) nodo.dataset.colore = colore; else delete nodo.dataset.colore;
   disegnaBarraBassa(nome, chiave);
   segnaIngranaggio();
   document.getElementById('azione').replaceChildren(...[comando].filter(Boolean));

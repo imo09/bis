@@ -1,13 +1,13 @@
 # bis - contratti di lavoro
 
-Versione 0.2. Questo file è il patto fra i pezzi dell'app: chi scrive un modulo lo rispetta, chi ne usa un altro si fida di ciò che è scritto qui. Se un contratto non basta, non lo si aggira: lo si cambia qui, prima del codice.
+Versione 0.3. Questo file è il patto fra i pezzi dell'app: chi scrive un modulo lo rispetta, chi ne usa un altro si fida di ciò che è scritto qui. Se un contratto non basta, non lo si aggira: lo si cambia qui, prima del codice.
 
 ## A. Cos'è l'app
 
 1. **bis** è un'app unica per alimentazione e palestra, nata dal guscio di fabbrica 0.5 (vedi `LEGGIMI.md`, da leggere per intero).
 2. Un solo ciclo: Piano - Oggi - Registro - Verifica. Tre registri (pasti, allenamenti, misure) legati a un percorso a tappe settimanali.
 3. Quattro schermate in barra bassa: **Oggi**, **Cibo**, **Palestra**, **Percorso**. Impostazioni e Guida restano quelle del guscio.
-4. Versione 0.2: cibo, palestra e percorso completi, 58 esercizi animati, settimane salvate, assistente e sincronizzazione facoltativi (sezioni I, J e K).
+4. Versione 0.3: cibo, palestra e percorso completi, 58 esercizi animati anche da più lati, spesa, settimane salvate, un colore per schermata, cibo e allenamento anche da soli, assistente e sincronizzazione facoltativi (sezioni I-M).
 
 ## B. Regole per tutti
 
@@ -62,7 +62,8 @@ dati = {
     deficit: 0.15,                              // quota del fabbisogno, tarabile fra 0.10 e 0.20
     extraAllenamento: 300,                      // kcal in più nel giorno di allenamento, tarabile
     sedute: 3,                                  // sedute a settimana, da 2 a 4
-    esclusi: ['pesce']                          // tag di alimenti da non proporre
+    esclusi: ['pesce'],                         // tag di alimenti da non proporre
+    segue: 'tutto'                              // 'tutto' | 'cibo' | 'palestra': che cosa conta nel percorso (punto 88)
   },
 
   alimenti: [ {
@@ -117,6 +118,10 @@ dati = {
     serie: [ { esercizio: idEsercizio, n: 1, carico: 12.5, rip: 12, riserva: 3 } ],
     cardioMinuti: 0,
     modificato
+  } ],
+
+  spesa: [ {                                    // la lista della spesa (punto 89)
+    id, nome, quanto: '', reparto, fatto: false, alimento: null | id, modificato
   } ]
 }
 ```
@@ -163,7 +168,7 @@ pacchetto = {
 30. L'app propone, non decide: nessuna modifica automatica del piano.
 31. Figura animata: stile schematico del Vol. I (busto pieno chiaro, arti scuri, snodi a vista), un solo motore, controlli di realismo automatici.
 32. Sincronizzazione con Dropbox: facoltativa, c'è dalla versione 0.2 (punto 51 e `docs/sincronizzazione.md`). Si regge sul punto 14.
-33. Spesa e sprechi: dopo la versione 1.0.
+33. Spesa: punto 89. Sprechi: dopo la versione 1.0.
 
 ## H. Aggiunte
 
@@ -204,9 +209,9 @@ pacchetto = {
 63. **Sedute modificate**: in `dati.sedute` un record con `modificato` maggiore di 1 sostituisce la composizione di partenza. Serie, ripetizioni e riserva vengono sempre dalla fase. `versioni: [{ data, esercizi: [id] }]` tiene le composizioni di prima, anche quelle dell'altro dispositivo dopo un'unione; la partenza c'è sempre e non vi entra. Si cambia solo con `cambiaSeduta`.
 64. **File della Palestra**: `64-palestra.js` schermata e schede, `64-palestra-carichi.js` carichi e registro rapido, `64-palestra-catalogo.js` ricerca e filtri, `65-palestra-seduta.js` seduta guidata e diario, `65-palestra-modelli.js` le due sedute e come si cambiano. Prefisso `pal` per tutti.
 
-## J. Nome e ambienti
+## J. Nome e colori
 
-65. **Ambienti**: `dati.imp.ambienti = { cibo, palestra, percorso }`. Ogni valore è `null` (nessuno, l'identità di base) o un nome: `madia` o `maggese` per Cibo, `ripresa` per Palestra, `smalto` per Percorso. L'elenco è `AMBIENTI` in `30-archivio.js`; un valore che non è ammesso torna `null`. È una preferenza come le altre: sta nelle copie, unendo restano le mie, con "Sostituisci" entrano quelle del file.
+65. **Colori delle schermate**: Cibo verde, Palestra bordeaux, Percorso blu, fissi (`docs/interfaccia.md`, sezione G). Fino alla 0.2 si sceglievano nelle Impostazioni: un vecchio `dati.imp.ambienti` resta dov'è e non lo legge più nessuno.
 66. **Nome di prima**: fino alla versione 0.1 l'app si chiamava "tappa" e quel nome stava nelle voci salvate. Al primo avvio le voci `tappa-*` di localStorage (dati, copie da parte, preferenze, i due segreti del punto 52) passano a `bis-*`: copia, rilettura, poi si toglie la vecchia. Il magazzino `tappa-magazzino` passa a `bis-magazzino` allo stesso modo. Dati rimasti sotto tutti e due i nomi si uniscono.
 67. **File**: i tipi che l'app scrive e documenta sono `bis-pacchetto` e `bis-importazione`; continua ad accettare `tappa-pacchetto`, `tappa-importazione` e le copie con `app: 'tappa'`. Una versione 0.1 non legge le copie nuove: chi sincronizza più dispositivi li aggiorna tutti.
 
@@ -235,3 +240,14 @@ pacchetto = {
 85. **Chiudere la seduta**: "Termina" sta in barra durante la seduta e nella schermata Palestra. La conferma dice quante serie vanno nel diario e che cosa resta fuori. Dopo l'ultima serie da fare il recupero non parte; un esercizio saltato non conta come da fare.
 86. **Prima pesata**: impostando i dati iniziali il peso può valere come pesata di oggi (interruttore acceso, si può spegnere).
 87. **Parametri nuovi**: `fasciaObiettivo`, `caricoPartenza`. `tolleranzaKcal` resta solo per la soglia minima.
+
+## M. Versione 0.3: spesa, parti del percorso, lati della figura
+
+88. **Che cosa conta nel percorso**: `percorso.segue` vale `'tutto'`, `'cibo'` o `'palestra'` (`SEGUE` in `30-archivio.js`); un valore non ammesso torna `'tutto'`. Una parte è sempre accesa: `segueCon` dà `null` se si vuole spegnere l'ultima. Si legge solo con `segueCibo(dati)` e `seguePalestra(dati)` (`23-allenamento.js`). È una voce dello storico come le altre: vale da oggi, le tappe passate restano com'erano (`datiAllora`), e unendo due dispositivi segue `unisciPiano`.
+    - **Allenamento spento**: `extraScelto` è 0, `allenamentoDelGiorno` è sempre falso, niente promemoria sulle sedute, niente sedute e palestra nelle tappe. In Oggi il blocco della seduta compare solo se quel giorno se n'è fatta una.
+    - **Cibo spento**: `deficitScelto` è 0, `avvisoGiorniBassi` è `null`, `verificaSettimanale` passa a `verificaPalestra`: giudica solo le sedute, racconta il peso, non propone mai un taglio. In Oggi la risposta è la seduta e la striscia conta le sedute; niente pasti né soglie. L'avviso di peso basso per l'altezza resta.
+    - **La schermata della parte spenta** resta in barra e si usa, con in alto "Fuori dal percorso" e il rimando a Percorso (`percFuori`). Nessun dato si cancella.
+89. **Spesa**: elenco `spesa` in `ELENCHI_DATI`, record `{ id, nome, quanto, reparto, fatto, alimento, esempio?, modificato, eliminato? }`. `quanto` è testo libero, `reparto` una chiave di `CIBO_REPARTI`, `alimento` l'id da cui è nata la voce o `null`. Lista fissa: si spunta, "Togli le spunte" la rimette da capo, si aggiunge, si cambia, si toglie. Vive per conto suo: non segue la settimana tipo, e cambiare un alimento non la tocca. Pagina `#cibo/spesa` (`62-cibo-spesa.js`).
+    - **Da dove parte**: vuota; un pulsante la riempie con tutti gli alimenti di chi usa l'app. L'id di quelle voci è `sp-<id dell'alimento>`: due dispositivi che partono dalla stessa lista non la raddoppiano.
+    - **Esempi**: una voce nata da un alimento di esempio porta `esempio: true` finché non la si cambia, e "togli gli esempi" la toglie con gli altri.
+90. **Lati della figura**: `VISTE_ESERCIZI` in `27-catalogo.js` dice da quali lati si legge bene l'esecuzione corretta; `visteEsercizio(id)` vi aggiunge quelli già usati da passi ed errori. Con più di un lato la scheda mostra "Lato, Davanti, Dietro, Alto"; un esercizio che non c'è ne ha uno solo e nessun pulsante. Un lato si aggiunge solo dopo averlo guardato, nella partenza e nell'arrivo.

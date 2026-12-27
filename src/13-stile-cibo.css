@@ -44,7 +44,7 @@
 .cibo-numeri .cibo-larga { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin: -10px -12px -12px 0; }
 
 .cibo-tipi .con-icona { flex-direction: column; gap: 1px; padding-block: 2px; font-size: .875rem; line-height: 1.2; }
-#cibo-reparto, #cibo-campo-reparto { font: inherit; }
+#cibo-reparto, #cibo-campo-reparto, #spesa-reparto { font: inherit; }
 .cibo-filtri { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr)); gap: 8px; }
 #cibo-reparto { padding: 0 4px 0 8px; }
 .cibo-istruzione { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -83,3 +83,24 @@
 @media (max-width: 359px) {   /* sotto i 360 px: tipi su due righe ordinate */
   .cibo-tipi button { flex-basis: 30%; min-width: max-content; }
 }
+
+/* spesa: la riga intera spunta la voce, la matita la cambia. Una voce presa resta al suo posto, barrata */
+.spesa-cima { display: flex; align-items: flex-start; }
+.spesa-cima .i { margin: -8px -12px 0 0; }
+.spesa-porta { padding: 2px 16px; }
+.spesa-gruppo { padding: 12px 16px 4px; }
+.spesa-porta .cibo-riga > .ic:last-child { width: 20px; height: 20px; color: var(--testo-2); }
+.spesa-porta a { text-decoration: none; }
+.spesa-porta .cibo-riga { flex-wrap: nowrap; }
+.spesa-testa { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 4px; }
+.spesa-testa h2 { font-size: 1.0625rem; }
+.spesa-testa h2 .ic { color: var(--accento-testo); }
+.spesa-testa .cibo-minuto { flex: none; }
+.spesa-voce { display: flex; align-items: center; }
+.spesa-voce .bi { margin-right: -12px; color: var(--testo-2); }
+.spesa-spunta { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; border: 0; background: none; color: var(--testo); text-align: left; }
+.spesa-spunta .cibo-riga-testo { flex: 1; overflow-wrap: anywhere; }
+.spesa-casella { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--contorno); }
+.spesa-casella .ic { width: 18px; height: 18px; }
+.spesa-spunta[aria-checked="true"] .spesa-casella { border-color: var(--accento); background: var(--accento); color: var(--su-accento); }
+.spesa-spunta[aria-checked="true"] .spesa-nome { color: var(--testo-2); text-decoration: line-through; }

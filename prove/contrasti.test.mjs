@@ -8,7 +8,7 @@ import path from 'node:path';
 import { RADICE, leggi } from './carica.mjs';
 
 const TESTO = 4.5, SEGNO = 3;
-const PIANI = ['fondo', 'carta', 'rialzo'];
+const PIANI = ['fondo', 'carta', 'rialzo', 'tinta'];
 const COPPIE = [
   // [ruolo, fondo su cui sta, soglia]
   ...PIANI.map(p => ['testo', p, TESTO]),
@@ -16,6 +16,7 @@ const COPPIE = [
   ...PIANI.map(p => ['accento-testo', p, TESTO]),   // rimandi, pulsanti senza bordo, contorno dei controlli pieni d'accento
   ...PIANI.map(p => ['ok', p, TESTO]),
   ...PIANI.map(p => ['no', p, TESTO]),
+  ['carta', 'ok', TESTO], ['carta', 'no', TESTO],   // i pulsanti pieni Corretto ed Errore
   ['su-accento', 'accento', TESTO],                 // pulsante principale, segmento scelto, pallino dell'interruttore acceso
   ...['fig-arto', 'fig-bordo', 'fig-attrezzo'].map(r => [r, 'carta', SEGNO]),   // la figura animata
   ['fig-arto', 'fig-busto', SEGNO],
@@ -46,14 +47,14 @@ test('i due temi hanno gli stessi ruoli, scritti come colori pieni', () => {
 });
 
 // Misure, non colori: le scrive il codice o le dichiara il file che le usa.
-const MISURE = new Set(['coperto', 'spessore', 'carattere', 'titoli', 'peso-titoli']);
-const AMBIENTI_CSS = '19-stile-ambienti.css', RUOLI_AMBIENTE = ['accento', 'su-accento', 'accento-testo'];   // l'unico altro file che può scrivere dei colori, e solo questi tre ruoli
+const MISURE = new Set(['coperto', 'spessore', 'carattere']);
+const COLORI_CSS = '19-stile-colori.css', RUOLI_COLORE = ['accento', 'su-accento', 'accento-testo', 'tinta'];   // l'unico altro file che può scrivere dei colori, e solo questi quattro ruoli
 for (const f of FOGLI_STILE) test(`${f}: ogni variabile è un ruolo dichiarato, e fuori dai temi non ci sono colori scritti a mano`, () => {
   const testo = leggi('src/' + f).replace(/\/\*[\s\S]*?\*\//g, '');
   for (const m of testo.matchAll(/var\(--([\w-]+)/g)) assert.ok(m[1] in TEMI.chiaro || MISURE.has(m[1]), 'ruolo non dichiarato: --' + m[1]);
   const togli = s => blocco(s).replace(/\/\*[\s\S]*?\*\//g, '');
   let fuori = f === '10-stile.css' ? testo.replace(togli(':root'), '').replace(togli(':root[data-tema="scuro"]'), '') : testo;
-  if (f === AMBIENTI_CSS) fuori = fuori.replace(/^(?::root\[data-tema="scuro"\] )?\[data-ambiente="\w+"\] \{[^}]*\}$/gm, '');
+  if (f === COLORI_CSS) fuori = fuori.replace(/^(?::root\[data-tema="scuro"\] )?\[data-colore="\w+"\] \{[^}]*\}$/gm, '');
   if (f !== '10-stile.css') assert.equal(/--[\w-]+\s*:/.test(fuori), false, 'i ruoli si dichiarano solo in 10-stile.css');
   assert.equal(/box-shadow\s*:(?!\s*0 0 0 )/.test(fuori), false, 'nessuna ombra: solo contorni');
   assert.deepEqual([...fuori.matchAll(/border-radius\s*:\s*([^;}]+)/g)].map(m => m[1].trim()).filter(v => v !== '50%' && v !== '0'), [], 'spigoli vivi: tondo è solo un punto');
@@ -66,7 +67,7 @@ for (const f of FOGLI_STILE) test(`${f}: ogni variabile è un ruolo dichiarato, 
   for (const m of fuori.matchAll(/(?:^|[;{\s])(color|background|background-color|border(?:-\w+)*|outline|fill|stroke|box-shadow|caret-color|text-decoration(?:-color)?|accent-color)\s*:\s*([^;}]+)/g)) {
     let valore = m[2].replace(/var\(--[\w-]+\)/g, '').trim();
     for (const ombra of OMBRE) valore = valore.replace(ombra, '');
-    if (/^border-(radius|width|style|collapse)/.test(m[1]) || m[1] === 'text-decoration' && /^(none|underline)$/.test(valore)) continue;
+    if (/^border-(radius|width|style|collapse)/.test(m[1]) || m[1] === 'text-decoration' && /^(none|underline|line-through)$/.test(valore)) continue;
     for (const parola of valore.split(/[\s,]+/).filter(Boolean)) if (!PAROLE.test(parola)) guasti.push(`${m[1]}: ${m[2].trim()}`);
   }
   assert.deepEqual(guasti, [], 'colori scritti fuori dai ruoli');
@@ -75,12 +76,22 @@ for (const f of FOGLI_STILE) test(`${f}: ogni variabile è un ruolo dichiarato, 
   assert.equal(/[^-]filter\s*:|mix-blend-mode/.test(fuori), false, 'niente filtri');
 });
 
-// ---------- ambienti: l'accento di un'altra identità sui fondi di base ----------
-const AMBIENTI = [...leggi('src/' + AMBIENTI_CSS).matchAll(/^(:root\[data-tema="scuro"\] )?\[data-ambiente="(\w+)"\] \{([^}]*)\}$/gm)]
-  .map(([, scuro, nome, corpo]) => ({ nome, tema: scuro ? 'scuro' : 'chiaro', colori: Object.fromEntries([...corpo.matchAll(/--([\w-]+): (#[0-9A-Fa-f]{6});/g)].map(m => [m[1], m[2]])), altro: [...corpo.matchAll(/--([\w-]+):/g)].map(m => m[1]).filter(r => !RUOLI_AMBIENTE.includes(r)) }));
-test('ambienti: quattro, nei due temi, e cambiano solo accento e titoli', () => {
-  assert.deepEqual(AMBIENTI.map(a => a.nome + ' ' + a.tema).sort(), ['madia', 'maggese', 'ripresa', 'smalto'].flatMap(n => [n + ' chiaro', n + ' scuro']).sort());
-  for (const a of AMBIENTI) { assert.deepEqual(Object.keys(a.colori), RUOLI_AMBIENTE, a.nome); assert.deepEqual(a.altro, a.tema === 'chiaro' ? ['titoli', 'peso-titoli'] : [], a.nome); }
+// ---------- i colori delle schermate: accento e tinta di ognuna sui fondi di base, e i ruoli comuni sulla sua tinta ----------
+const SCHERMATE = [...leggi('src/' + COLORI_CSS).matchAll(/^(:root\[data-tema="scuro"\] )?\[data-colore="(\w+)"\] \{([^}]*)\}$/gm)]
+  .map(([, scuro, nome, corpo]) => ({ nome, tema: scuro ? 'scuro' : 'chiaro', colori: Object.fromEntries([...corpo.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m => [m[1], m[2]])) }));
+test('colori delle schermate: tre, nei due temi, e cambiano solo accento e tinta', () => {
+  assert.deepEqual(SCHERMATE.map(a => a.nome + ' ' + a.tema).sort(), ['cibo', 'palestra', 'percorso'].flatMap(n => [n + ' chiaro', n + ' scuro']).sort());
+  for (const a of SCHERMATE) { assert.deepEqual(Object.keys(a.colori), RUOLI_COLORE, a.nome); for (const v of Object.values(a.colori)) assert.match(v, /^#[0-9A-F]{6}$/, a.nome); }
 });
-for (const { nome, tema, colori } of AMBIENTI) for (const [sopra, sotto, fondo] of [...PIANI.map(p => ['accento-testo', p, TEMI[tema][p]]), ['su-accento', 'accento', colori.accento], ...PIANI.map(p => ['accento', p, TEMI[tema][p]])])
-  test(`ambiente ${nome}, ${tema}: ${sopra} su ${sotto} almeno ${it(TESTO)}`, () => { const c = contrasto(colori[sopra], fondo); assert.ok(c >= TESTO, it(c)); });
+for (const { nome, tema, colori } of SCHERMATE) {
+  const tutti = { ...TEMI[tema], ...colori };
+  for (const [sopra, sotto, soglia] of [...COPPIE.filter(([a, b]) => RUOLI_COLORE.includes(a) || RUOLI_COLORE.includes(b)), ...PIANI.map(p => ['accento', p, TESTO])])
+    test(`${nome}, ${tema}: ${sopra} su ${sotto} almeno ${it(soglia)}`, () => { const c = contrasto(tutti[sopra], tutti[sotto]); assert.ok(c >= soglia, it(c)); });
+}
+// Il colore di una schermata non si confonde con quello degli errori: nel tema scuro Palestra è rosa freddo, l'errore è rosso
+test('palestra e errore restano due colori diversi', () => {
+  for (const { nome, tema, colori } of SCHERMATE) if (nome === 'palestra') {
+    const d = Math.hypot(...[1, 3, 5].map(i => parseInt(colori.accento.slice(i, i + 2), 16) - parseInt(TEMI[tema].no.slice(i, i + 2), 16)));
+    assert.ok(d > 70, tema + ': ' + Math.round(d));
+  }
+});

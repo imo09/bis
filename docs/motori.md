@@ -148,15 +148,16 @@ Costanti: `NUTRIENTI`, `PASTI_GIORNO`, `TIPI_COMBO`, `REPARTI`, `FONTI_ALIMENTO`
 | `fabbisognoReale(dati, data)` | `{ kcal, conAllenamento, media, pendenza, margine, plausibile, mancano }` |
 | `verificaSettimanale(dati, data)` | `{ verdetto, testo, regola, fonte, proposta, consigli, attesa, attesaPesate, incerta, mancano, promemoria, avviso, numeri }` |
 | `avvisoGiorniBassi(dati, data)` | `{ giorni, testo }` o `null`: giorni completi dell'ultima settimana molto sotto il minimo |
+| `segueCon(segue, parte, acceso)` | il valore nuovo di `percorso.segue` accendendo o spegnendo `'cibo'` o `'palestra'`; `null` se resterebbero spente tutte e due |
 | `applicaProposta(dati, proposta, data)` | una copia dei dati con la proposta dentro; con `data` aggiunge anche la riga allo storico, con `proposta: true` |
 | `fabbisognoProposto(dati)` | la data della proposta da cui viene il fabbisogno in uso, o `null` |
 | `cambiaPercorso(dati, { deficit, eta, ... }, data)` | una copia dei dati con i valori nuovi e una riga per ognuno in `percorso.modifiche`; le voci ammesse sono in `VOCI_PERCORSO` |
-| `datiAllora(dati, data)` | i dati con deficit, fabbisogno, extra, sedute e traguardo di quel giorno, ricostruiti dallo storico |
+| `datiAllora(dati, data)` | i dati con deficit, fabbisogno, extra, sedute, traguardo e parti seguite di quel giorno, ricostruiti dallo storico |
 | `attesaTaglio(dati, data)` | `{ giorni, pesate }` che mancano prima di poter togliere altre kcal |
 | `ultimoRitocco(dati, data)` | data dell'ultimo cambio di deficit o fabbisogno, o `null` |
 | `effettoDeficit(dati, quota, data)` | `{ kcal, quota, deficit, perdita, limitato, limite, sogliaMinima }` o `null`; `quota` è quella che vale davvero |
 | `mediaMobile(dati, misura, da, a)` | `[{ data, valore, media }]`, media su 14 giorni |
-| `riassuntoTappa(dati, settimana, oggi)` | `{ settimana, lunedi, domenica, quando, periodo, mantenimento, ciclo, fase, leggera, programmaFinito, peso, vita, registro, sedute, cardioMinuti, obiettivo, verifica }` o `null` |
+| `riassuntoTappa(dati, settimana, oggi)` | `{ settimana, lunedi, domenica, quando, periodo, mantenimento, ciclo, fase, leggera, programmaFinito, peso, vita, registro, segue: { cibo, palestra }, sedute, cardioMinuti, obiettivo, verifica }` o `null` |
 
 1. **Fabbisogno**: è senza allenamento. Le kcal in più si aggiungono nei giorni di allenamento.
 2. **Obiettivo**: `obiettivoGiorno` è l'unica fonte. Oggi, Cibo e Percorso mostrano `kcal` per la stessa data.
@@ -181,6 +182,9 @@ Costanti: `NUTRIENTI`, `PASTI_GIORNO`, `TIPI_COMBO`, `REPARTI`, `FONTI_ALIMENTO`
 18. **Un ritocco alla volta**: dopo un cambio di deficit o fabbisogno un altro taglio (o la pausa per peso fermo) aspetta 14 giorni e 2 pesate; allentare aspetta 7 giorni; il mantenimento non aspetta. `attesa` e `attesaPesate` dicono quanto manca. Se dopo l'ultimo ritocco il peso ha ripreso a scendere, non si propone altro.
 19. **Giorni molto bassi**: `verifica.avviso` compare già al primo giorno completo sotto il 75% della soglia minima, anche se i pasti sono segnati come saltati.
 20. **Proposta rimandata**: `percorso.rimandata` (data) nasconde la proposta fino alla tappa successiva. La scrive la schermata, il motore non la legge.
+21. **Parti del percorso**: `percorso.segue` dice che cosa conta, e si legge con `segueCibo` e `seguePalestra` (`23-allenamento.js`).
+    - Senza il cibo: `deficitScelto` è 0, niente proposte, consigli o avvisi sulle kcal. I verdetti sono `non iniziato`, `sedute nessuna`, `sedute fatte`, `sedute in corso`, `sedute mancate`; un peso troppo basso si dice lo stesso.
+    - Senza l'allenamento: `extraScelto` è 0, nessun giorno è di allenamento, `sedute.previste` della tappa è 0. Il calendario della Palestra resta.
 
 ## G. Dati di esempio (`25-esempi.js`)
 

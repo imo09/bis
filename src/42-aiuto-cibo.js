@@ -8,6 +8,13 @@ Object.assign(AIUTO, {
     opzioni: 'In linea: nella fascia attorno all\'obiettivo o dentro i valori di riferimento per il tuo peso. Quasi: fuori di pochissimo. Sotto e sopra: fuori. Un po\' alto: il sale ha superato la quantità indicata dall\'OMS. Parziale: a un alimento manca quel valore.',
     attenzione: 'Ogni conto può sbagliare, tanto di più quanti più valori sono stime: di quanto, lo dice la "i". Cambiare la settimana tipo non cambia i giorni già segnati.'
   },
+  ciboSpesa: {
+    titolo: 'Spesa',
+    breve: 'Una lista fissa, da spuntare mentre fai la spesa. Un tocco su una voce la spunta o toglie la spunta.',
+    serve: 'Non riscrivere ogni volta le stesse cose: finita la spesa, "Togli le spunte" e la lista è pronta per la prossima.',
+    come: 'Le voci sono divise per reparto. La matita cambia nome, quantità e reparto, o toglie la voce. Scrivendo il nome di una voce nuova si trovano anche i tuoi alimenti.',
+    attenzione: 'La lista vive per conto suo: cambiarla non tocca alimenti, combo e settimana tipo, e non segue la settimana.'
+  },
   ciboValori: {
     titolo: 'Valori per 100 grammi',
     breve: 'Quelli della colonna "per 100 g" o "per 100 ml" dell\'etichetta, non quelli per porzione. Un valore che manca si lascia vuoto.',

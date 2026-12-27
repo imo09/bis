@@ -676,11 +676,12 @@ const figura = montaFigura(elemento, 'squat-manubrio', {
 | `avvia()`, `pausa()` | moto |
 | `vai('fondo')` | si ferma sulla fine di quella fase; con la chiave di un passo di `ANIMAZIONI[id].passi` mostra quel passo dalla sua vista |
 | `errore('talloni-su', fase)` | mostra un errore; resta in moto o fermo, com'era |
-| `corretto(fase)` | torna all'esecuzione corretta |
-| `stato()` | `{ variante: 'corretto' o chiave dell'errore, fase, inMoto }` |
+| `corretto(fase)` | torna all'esecuzione corretta, dal lato dell'esercizio |
+| `vista('fronte')` | l'esecuzione corretta da un altro lato, nello stesso istante e senza fermarla; da un errore torna al corretto. I lati che si leggono bene sono in `VISTE_ESERCIZI` (`27-catalogo.js`) |
+| `stato()` | `{ variante: 'corretto' o chiave dell'errore, vista, fase, inMoto }` |
 | `smonta()` | ferma tutto e toglie la figura |
 
-1. La figura scrive da sé "Corretto" o "Errore: ..." sopra il disegno, il punto di vista accanto (se l'esercizio ne ha più di uno) e il nome della fase sotto. Pulsanti e testi della scheda sono della schermata.
+1. La figura scrive da sé "Corretto" o "Errore: ..." sopra il disegno, il punto di vista accanto (se l'esercizio ne ha più di uno e chi la monta non ha già i pulsanti dei lati: `viste: true`) e il nome della fase sotto. Pulsanti e testi della scheda sono della schermata.
 2. Con "riduci movimento" parte ferma sulla fase `ferma`; `avvia()` la muove solo se lo chiede chi guarda.
 3. Fuori vista o in una scheda nascosta si ferma e poi riprende. Se `disegna()` la toglie dalla pagina si spegne da sola.
 4. Senza animazione, o con una posa fuori limite, mostra "Figura non disponibile" e i comandi non fanno nulla.

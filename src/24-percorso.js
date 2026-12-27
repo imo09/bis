@@ -2,6 +2,11 @@
 // L'app propone e non decide: le funzioni restituiscono proposte, e solo applicaProposta(), chiamata da un tocco di chi usa l'app, le mette nei dati.
 
 const traLimiti = (n, { min, max }) => Math.min(max, Math.max(min, n));
+// segueCon('tutto', 'cibo', false) -> 'palestra'     Il valore nuovo accendendo o spegnendo una parte; null se resterebbero spente tutte e due
+function segueCon(segue, parte, acceso) {
+  const altra = parte === 'cibo' ? 'palestra' : 'cibo', altraAccesa = segue !== parte;
+  return acceso ? (altraAccesa ? 'tutto' : parte) : altraAccesa ? altra : null;
+}
 const sessoDi = profilo => (profilo || {}).sesso === 'F' ? 'F' : 'M';
 
 // ---------- peso ----------
@@ -107,8 +112,9 @@ function limitiDeficit(dati, data) {
 }
 // tettoDetto(dati, data) -> '10%' o '20%': di quanto, al massimo, l'obiettivo può stare sotto il fabbisogno calcolato. È il massimo di limitiDeficit.
 const tettoDetto = (dati, data) => quotaDetta(limitiDeficit(dati, data).max);
-// deficitScelto(dati, data) -> la quota di deficit che vale davvero, dentro i limiti di quel giorno; 0 = mantenimento. Senza data: con l'ultima pesata.
+// deficitScelto(dati, data) -> la quota di deficit che vale davvero, dentro i limiti di quel giorno; 0 = mantenimento, o cibo fuori dal percorso. Senza data: con l'ultima pesata.
 function deficitScelto(dati, data = '9999-12-31') {
+  if (!segueCibo(dati)) return 0;
   const d = (dati.percorso || {}).deficit, voluto = eNumero(d) ? d : parametro('deficitPartenza');
   return voluto <= 0 ? 0 : traLimiti(voluto, limitiDeficit(dati, data));
 }
@@ -123,6 +129,7 @@ function kcalConDeficit(dati, data, quota) {
   return { kcal, voluto, soglia, tetto, limite: kcal <= voluto + 1e-6 ? null : soglia >= tetto ? 'soglia' : 'tetto' };
 }
 function extraScelto(dati) {
+  if (!seguePalestra(dati)) return 0;
   const e = (dati.percorso || {}).extraAllenamento;
   return eNumero(e) && e >= 0 ? e : parametro('extraAllenamento');
 }
@@ -233,6 +240,7 @@ function fabbisognoReale(datiAdesso, data) {
 // verificaSettimanale(dati, data) -> { verdetto, testo, regola, fonte, proposta, consigli, attesa, attesaPesate, incerta, mancano, promemoria, avviso, numeri }
 //   verdetto: 'sottopeso' | 'non iniziato' | 'sotto la soglia' | 'traguardo' | 'pausa' | 'dati insufficienti' | 'troppo veloce' | 'mantenimento' | 'in linea'
 //             | 'controlla il registro' (giorni non completi) | 'troppe stime' | 'sopra l\'obiettivo' | 'la vita cala' | 'fermo' | 'in aumento'
+//             con il cibo fuori dal percorso: 'non iniziato' | 'sedute nessuna' | 'sedute fatte' | 'sedute in corso' | 'sedute mancate' (verificaPalestra)
 //   proposta: null oppure { tipo: 'deficit' | 'fabbisogno' | 'mantenimento' | 'pausa', campo: 'percorso.deficit' | 'profilo.fabbisogno', da, a, testo }
 //   consigli: che cosa provare quando non si può togliere altro, frasi brevi     incerta: il verdetto è dato con troppe stime, e il testo lo dice
 //   attesa, attesaPesate: giorni e pesate che mancano prima di un altro cambio; diversi da 0 solo quando una proposta è stata trattenuta
@@ -250,6 +258,7 @@ function verificaSettimanale(datiAdesso, data) {
   const propone = (tipo, campo, da, a, testo) => ({ tipo, campo, da, a, testo });
   const mantieni = tipo => propone(tipo, 'percorso.deficit', scritto, 0, tipo === 'pausa' ? 'Fai una pausa: mangia quanto consumi' : 'Passa al mantenimento: mangia quanto consumi');
   let incerta = false;
+  if (!segueCibo(dati)) return verificaPalestra(dati, data, { tappa, peso, classe, imc, promemoria, numeri });
   const esito = (verdetto, testo, regola, chiave, { proposta = null, mancano = [], consigli = [] } = {}) => {
     // Nella norma il percorso propone il mantenimento, al posto di qualsiasi altro ritocco. Non quando si mangia troppo poco o il peso sale: lì c'è altro da dire.
     if (classe === 'normopeso' && d > 0 && !['sotto la soglia', 'in aumento'].includes(verdetto)) { proposta = mantieni('mantenimento'); testo += ' ' + avvisoPeso(classe, imc, d); consigli = []; }
@@ -333,6 +342,19 @@ function verificaSettimanale(datiAdesso, data) {
   });
 }
 
+// Con il solo allenamento nel percorso: contano le sedute della settimana. Il peso si racconta e non si giudica, e non c'è nessuna proposta sulle kcal.
+function verificaPalestra(dati, data, { tappa, peso, classe, imc, promemoria, numeri }) {
+  const { svolte, previste } = settimanaAllenamento(dati, data), restano = pianoSettimana(dati, data).voci.filter(v => v.stato !== 'svolta').length;
+  const verdetto = tappa.stato === 'non iniziato' ? 'non iniziato' : !previste && !svolte ? 'sedute nessuna' : svolte >= previste ? 'sedute fatte' : restano ? 'sedute in corso' : 'sedute mancate';
+  const durata = peso.prima ? giorniFra(peso.prima, peso.ultima) : 0, sicuro = peso.settimane.length >= parametro('settimaneTendenza').min && durata >= parametro('giorniTendenza'), kg = numero(Math.abs(peso.pendenza || 0), 2) + ' kg a settimana';
+  const comeVa = !sicuro ? '' : Math.abs(peso.pendenza) < parametro('caloMinimo') ? ' Il peso è stabile.' : ' Il peso ' + (peso.pendenza < 0 ? 'scende' : 'sale') + ' di ' + kg + '.';
+  const quante = previste ? (svolte === 1 ? 'Una seduta svolta' : svolte ? svolte + ' sedute svolte' : 'Nessuna seduta svolta') + ' su ' + previste + '.' : svolte ? conta(svolte, 'seduta svolta', 'sedute svolte') + '.' : 'Nessuna seduta in calendario.';
+  const testo = verdetto === 'non iniziato' ? 'Il percorso non è ancora partito.' : quante + (verdetto === 'sedute mancate' ? ' Non si recuperano: si riprende da quella che tocca.' : '') + comeVa;
+  return { verdetto, testo: testo + (classe === 'sottopeso' ? ' Per la tua altezza il peso è basso (IMC ' + numero(imc, 1) + '): parlane con un medico.' : ''),
+    regola: 'Il percorso segue solo l\'allenamento: contano le sedute della settimana. Il peso si vede, ma non cambia il giudizio.', fonte: fonteParametro('sedutePerSettimana'),
+    proposta: null, consigli: [], attesa: 0, attesaPesate: 0, incerta: false, mancano: [], promemoria, avviso: null, numeri };
+}
+
 // La giornata in corso non pesa contro chi registra: conta solo quando è completa.
 function ultimoGiornoChiuso(dati, data) { return totaleGiorno(dati, data).completo ? data : piuGiorni(data, -1); }
 const troppeStime = registro => 1 - registro.quotaStimata < parametro('quotaMisurata').min;
@@ -354,6 +376,7 @@ function attesaPer(dati, data, { tipo, campo, da, a }, f) {
 // avvisoGiorniBassi(dati, data) -> { giorni: ['2026-12-24'], testo } o null     I giorni completi dell'ultima settimana molto sotto la soglia minima, anche con pasti saltati.
 // Il primo dà un avviso gentile, dal secondo si ricorda anche che del rapporto con il cibo si può parlare con qualcuno.
 function avvisoGiorniBassi(dati, data) {
+  if (!segueCibo(dati)) return null;
   const fine = ultimoGiornoChiuso(dati, data);
   const giorni = Array.from({ length: 7 }, (_, i) => piuGiorni(fine, i - 6)).filter(g => { const t = totaleGiorno(dati, g); return t.completo && t.kcal < sogliaMinima(datiAllora(dati, g), g) * parametro('giornoBasso'); });
   if (!giorni.length || !fabbisogno(dati, data)) return null;
@@ -366,18 +389,18 @@ function promemoriaTappa(tappa, deficit, dati, data) {
   if (tappa.stato !== 'in corso') return [];
   const frasi = [], pesata = Object.keys(dati.giorni || {}).filter(g => dataValida(g) && g <= data && dati.giorni[g].peso > 0).sort().at(-1), { leggera, serieLeggere, fase } = tappa.allenamento;
   if (tappa.periodo === 'deficit' && tappa.allaPausa === 1 && deficit > 0) frasi.push('Dalla prossima settimana c\'è la pausa: si mangia al fabbisogno.');
-  if (leggera) frasi.push('Settimana leggera in palestra: puoi fare ' + serieLeggere + ' serie invece di ' + fase.serie + '.');
+  if (leggera && seguePalestra(dati)) frasi.push('Settimana leggera in palestra: puoi fare ' + serieLeggere + ' serie invece di ' + fase.serie + '.');
   if (((tappa.settimana - 1) * 7) % parametro('giorniFoto') === 0) frasi.push('È il momento della foto: stesso posto, stessa luce.');
   if (giorniFra(pesata || dati.percorso.inizio, data) > parametro('giorniPesata')) frasi.push('È passata più di una settimana dall\'ultima pesata.');
   const ritorno = ultimoRitocco(dati, data), attesa = parametro('attesaTaglio').giorni, inSovrappeso = ['sovrappeso', 'obesità'].includes(limitiDeficit(dati, data).classe), { traguardo } = dati.percorso;
   if (deficit > 0 && tappa.settimana > parametro('settimanePercorso').max) frasi.push('Sei in percorso da più di ' + parametro('settimanePercorso').max + ' settimane: valuta un periodo di mantenimento.');
-  if (deficit === 0 && inSovrappeso && ritorno && giorniFra(ritorno, data) >= attesa && !(traguardo > 0 && pesoAttuale(dati, data).valore <= traguardo)) frasi.push('Sei al fabbisogno da almeno ' + attesa + ' giorni: quando vuoi, puoi riprendere il deficit dalla Taratura.');
+  if (deficit === 0 && segueCibo(dati) && inSovrappeso && ritorno && giorniFra(ritorno, data) >= attesa && !(traguardo > 0 && pesoAttuale(dati, data).valore <= traguardo)) frasi.push('Sei al fabbisogno da almeno ' + attesa + ' giorni: quando vuoi, puoi riprendere il deficit dalla Taratura.');
   return frasi;
 }
 
 // ---------- cambi e storico ----------
 // Ciò che si può cambiare dalla Taratura: parola chiave -> parte dei dati che la contiene. La parola chiave è anche il campo "cosa" dello storico.
-const VOCI_PERCORSO = { deficit: 'percorso', fabbisogno: 'profilo', extraAllenamento: 'percorso', sedute: 'percorso', inizio: 'percorso', esclusi: 'percorso', traguardo: 'percorso',
+const VOCI_PERCORSO = { deficit: 'percorso', fabbisogno: 'profilo', extraAllenamento: 'percorso', sedute: 'percorso', inizio: 'percorso', esclusi: 'percorso', traguardo: 'percorso', segue: 'percorso',
   sesso: 'profilo', eta: 'profilo', altezza: 'profilo', peso: 'profilo', attivita: 'profilo' };
 const stessoValore = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
@@ -399,13 +422,13 @@ function cambiaPercorso(dati, valori, data) {
   return nuovi;
 }
 
-// datiAllora(dati, data) -> i dati con deficit, fabbisogno, extra, sedute e traguardo com'erano quel giorno, ricostruiti dallo storico.
+// datiAllora(dati, data) -> i dati con deficit, fabbisogno, extra, sedute, traguardo e parti seguite com'erano quel giorno, ricostruiti dallo storico.
 // Così cambiare il piano oggi non riscrive i verdetti e gli obiettivi delle settimane passate.
 function datiAllora(dati, data) {
   const dopo = ((dati.percorso || {}).modifiche || []).filter(m => m.data > data).sort((a, b) => a.data < b.data ? -1 : a.data > b.data ? 1 : 0);
   if (!dopo.length) return dati;
   const allora = { ...dati, profilo: { ...dati.profilo }, percorso: { ...dati.percorso, modifiche: dati.percorso.modifiche.filter(m => m.data <= data) } };
-  for (const cosa of ['deficit', 'fabbisogno', 'extraAllenamento', 'sedute', 'traguardo']) {
+  for (const cosa of ['deficit', 'fabbisogno', 'extraAllenamento', 'sedute', 'traguardo', 'segue']) {
     const prima = dopo.find(m => m.cosa === cosa);
     if (prima) allora[VOCI_PERCORSO[cosa]][cosa] = prima.da;
   }
@@ -467,7 +490,7 @@ function mediaMobile(dati, misura, da, a) {
 //   dal: il lunedì, o il giorno della partenza nella prima tappa
 //   quando: 'passata' | 'oggi' | 'futura'     registro: come registroFra sui giorni già chiusi della tappa     sedute: { svolte, previste }
 //   obiettivo: kcal di un giorno senza allenamento, con il peso e il piano di adesso o di allora: lo stesso conto di obiettivoGiorno, soglia compresa
-//   periodo: 'deficit' | 'pausa', secondo il ciclo     mantenimento: vero se il deficit scelto è 0, e allora il ciclo non conta
+//   segue: { cibo, palestra }, le parti del percorso di allora     periodo: 'deficit' | 'pausa', secondo il ciclo     mantenimento: vero se il deficit scelto è 0, e allora il ciclo non conta
 //   verifica: verificaSettimanale alla domenica della tappa, oppure a oggi; null se la tappa è futura. Null tutto se il percorso non ha una data d'inizio.
 function riassuntoTappa(dati, settimana, oggi) {
   const inizio = (dati.percorso || {}).inizio;
@@ -482,7 +505,7 @@ function riassuntoTappa(dati, settimana, oggi) {
     settimana, lunedi, dal, domenica, quando, periodo: tappa.periodo, mantenimento: scelto === 0, ciclo: tappa.ciclo, fase: tappa.allenamento.fase, leggera: tappa.allenamento.leggera, programmaFinito: tappa.allenamento.stato === 'finito',
     peso: quando === 'futura' ? null : media('peso'), vita: quando === 'futura' ? null : media('vita'),
     registro: quando === 'futura' ? null : registroFra(dati, dal, chiusi),
-    sedute: { svolte: palestra.svolte, previste: palestra.previste }, cardioMinuti: palestra.cardio.minuti,
+    segue: { cibo: segueCibo(allora), palestra: seguePalestra(allora) }, sedute: { svolte: palestra.svolte, previste: seguePalestra(allora) ? palestra.previste : 0 }, cardioMinuti: palestra.cardio.minuti,
     obiettivo: conto && conto.kcal, verifica: quando === 'futura' ? null : verificaSettimanale(dati, fine)
   };
 }

@@ -184,3 +184,25 @@ test('unione: un alimento o una combo sostituiti con altri valori vanno in archi
   assert.equal(unisci(qui, controlla({ combo: [{ ...pasta(130), nome: 'Altro nome', modificato: 20 }] })).combo.length, 1);
   assert.equal(unisci(controlla({ combo: [{ ...pasta(130), esempio: true }] }), la).combo.length, 1);
 });
+
+test('spesa: chi non l\'ha parte da vuota; copia, unione ed esempi', () => {
+  const nuovi = piatto(m('datiNuovi')()), voce = (id, modificato, altro) => ({ id, nome: id, modificato, ...altro });
+  assert.deepEqual(nuovi.spesa, []);
+  const { spesa: _s, ...senza } = nuovi;
+  assert.deepEqual(piatto(controlla(senza)).spesa, []);
+  assert.deepEqual(piatto(controlla({ ...nuovi, spesa: [voce('pane', 3)] })).spesa, [{ quanto: '', reparto: 'altro', fatto: false, alimento: null, id: 'pane', nome: 'pane', modificato: 3 }]);
+  assert.throws(() => controlla({ ...nuovi, spesa: [{ id: 'x' }] }), /senza nome/);
+  const miei = controlla({ ...nuovi, spesa: [voce('pane', 5, { fatto: true }), voce('riso', 1)] }), altri = controlla({ ...nuovi, spesa: [voce('pane', 2), { id: 'riso', eliminato: true, modificato: 4 }, voce('uova', 2)] });
+  assert.match(novita(miei, altri), /1 voce della spesa nuova, 1 voce della spesa eliminata/);
+  assert.deepEqual(piatto(unisci(miei, altri)).spesa.map(v => [v.id, v.fatto, !!v.eliminato]), [['pane', true, false], ['riso', false, true], ['uova', false, false]]);
+  const dopo = piatto(m('togliEsempi')(controlla({ ...nuovi, spesa: [voce('sp-a', 1, { esempio: true }), voce('mia', 1)] })));
+  assert.deepEqual(dopo.spesa.filter(v => !v.eliminato).map(v => v.id), ['mia']);
+});
+
+test('parti del percorso: un valore sbagliato torna a tutte e due; unendo vince la scelta più recente', () => {
+  const nuovi = piatto(m('datiNuovi')()), con = (segue, altro) => controlla({ ...nuovi, percorso: { ...nuovi.percorso, segue, ...altro } });
+  assert.equal(nuovi.percorso.segue, 'tutto');
+  for (const x of [undefined, null, 'niente', 3]) assert.equal(con(x).percorso.segue, 'tutto');
+  const scelto = con('palestra', { modifiche: [{ data: '2026-12-20', cosa: 'segue', da: 'tutto', a: 'palestra' }] });
+  assert.equal(unisci(con('tutto'), scelto).percorso.segue, 'palestra'); assert.equal(unisci(scelto, con('tutto')).percorso.segue, 'palestra');
+});

@@ -225,21 +225,21 @@ giri('palestra', async ({ t, p, contesto, ascolta, largo, alto, tema, immagine }
     assert.deepEqual([(await stato(p)).inMoto, await testo(p, '#pal-moto')], [false, 'Avvia']);
     await scatta('scheda');
     await p.click('#pal-fase-fondo');
-    assert.deepEqual([await stato(p), await premuti(p, '.pal-fasi')], [{ variante: 'corretto', fase: 'fondo', inMoto: false }, ['pal-fase-fondo']]);
+    assert.deepEqual([await stato(p), await premuti(p, '.pal-fasi')], [{ variante: 'corretto', vista: 'lato', fase: 'fondo', inMoto: false }, ['pal-fase-fondo']]);
     await p.click('#pal-errore-talloni-su');
-    assert.deepEqual([await stato(p), await premuti(p, '.pal-varianti')], [{ variante: 'talloni-su', fase: 'fondo', inMoto: false }, ['pal-errore-talloni-su']]);
+    assert.deepEqual([await stato(p), await premuti(p, '.pal-varianti')], [{ variante: 'talloni-su', vista: 'lato', fase: 'fondo', inMoto: false }, ['pal-errore-talloni-su']]);
     assert.match(await testo(p, '.figura-esito'), /^Errore: /);
     await composta(p, 'scheda con un errore'); await scatta('errore');
     await p.click('#pal-corretto'); await p.click('#pal-moto');
     assert.deepEqual([(await stato(p)).inMoto, (await stato(p)).variante], [true, 'corretto']);
     // dal passo: la figura va su quella fase, si ferma e torna in vista
     await p.click('#pal-passo-risalita .pal-passo-testa .btn');
-    assert.deepEqual(await stato(p), { variante: 'corretto', fase: 'risalita', inMoto: false });
+    assert.deepEqual(await stato(p), { variante: 'corretto', vista: 'lato', fase: 'risalita', inMoto: false });
     await finche(p, () => { const r = document.getElementById('pal-riquadro').getBoundingClientRect(); return r.top >= 56 && r.top < 100; });
     await p.click('#pal-vedi-schiena-curva');
-    assert.deepEqual(await stato(p), { variante: 'schiena-curva', fase: 'fondo', inMoto: false });
+    assert.deepEqual(await stato(p), { variante: 'schiena-curva', vista: 'lato', fase: 'fondo', inMoto: false });
     await p.click('#pal-passo-piedi .pal-passo-testa .btn');   // un assetto si vede nella posizione di partenza, e nessuna fase si accende
-    assert.deepEqual([await stato(p), await premuti(p, '.pal-fasi')], [{ variante: 'corretto', fase: 'risalita', inMoto: false }, []]);
+    assert.deepEqual([await stato(p), await premuti(p, '.pal-fasi')], [{ variante: 'corretto', vista: 'lato', fase: 'risalita', inMoto: false }, []]);
     assert.deepEqual(await testi(p, '.pal-tipo'), ['Assetto', 'Assetto', 'Movimento', 'Movimento', 'Movimento']);
     // lasciata la pagina, la figura è smontata
     await p.evaluate(() => { window.__f = palFigura.comandi; window.__n = palFigura.nodo; });
@@ -256,14 +256,13 @@ giri('palestra', async ({ t, p, contesto, ascolta, largo, alto, tema, immagine }
     }
   });
 
-  await t.test('un passo di assetto con una vista sua la mostra', async () => {
-    const VISTE = { lato: 'di lato', fronte: 'di fronte', alto: 'dall\'alto', retro: 'da dietro' };
+  await t.test('un passo di assetto con una vista sua la mostra', async () => {   // lo dice il pulsante del lato, o una parola dove i pulsanti non ci sono
     const casi = await p.evaluate(() => Object.entries(ANIMAZIONI).flatMap(([id, a]) => Object.entries(a.passi || {}).map(([passo, { vista }]) => ({ id, passo, vista }))));
     assert.ok(casi.length >= 3, 'ci sono passi con una vista propria');
     for (const { id, passo, vista } of casi) {
       await vai(p, 'palestra/' + id);
       await p.click(`#pal-passo-${passo} .pal-passo-testa .btn`);
-      assert.deepEqual([await testo(p, '.figura-vista'), (await stato(p)).inMoto], [VISTE[vista], false], id + ', ' + passo);
+      assert.deepEqual([await testo(p, '.figura-vista') || await premuti(p, '#pal-riquadro .segmenti'), (await stato(p)).vista, (await stato(p)).inMoto], [id === 'sit-up' ? 'dall\'alto' : ['pal-vista-' + vista], vista, false], id + ', ' + passo);
       await composta(p, id + ', passo ' + passo);
     }
   });

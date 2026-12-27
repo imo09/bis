@@ -1,5 +1,10 @@
 // ALLENAMENTO: modelli di seduta, programma di 12 settimane, progressione, riassunti. Funzioni pure, non toccano la pagina.
 // Le tenute (plank, side-plank) usano gli stessi campi delle ripetizioni, ma ripMin, ripMax e rip sono SECONDI.
+
+// Che cosa conta nel percorso: il cibo, l'allenamento o tutti e due (percorso.segue, contratto 88). Una parte spenta non perde i suoi dati: smette di contare.
+const segueCibo = dati => (dati.percorso || {}).segue !== 'palestra';
+const seguePalestra = dati => (dati.percorso || {}).segue !== 'cibo';
+
 const COMPOSIZIONE_SEDUTE = [
   { id: 'seduta-a', nome: 'Seduta A', esercizi: ['squat-manubrio', 'panca-manubri', 'lat-machine', 'hip-thrust', 'alzate-laterali', 'curl-manubri', 'plank'] },
   { id: 'seduta-b', nome: 'Seduta B', esercizi: ['affondo', 'rematore-manubrio', 'lento-avanti-manubri', 'pulley-basso', 'extrarotazioni', 'push-down', 'side-plank'] }
@@ -118,8 +123,9 @@ function giornoAllenamento(dati, data) {
 
 // allenamentoDelGiorno(dati, data) -> { allenamento, origine: 'registro' | 'calendario' }     Decide se l'obiettivo del giorno comprende le kcal in più.
 // Se nel giorno è scritto vero o falso vale quello; altrimenti decide pianoSettimana: seduta svolta quel giorno, oppure in calendario.
-// Un giorno di cui non si è detto nulla ha allenamento null o assente, non false.
+// Un giorno di cui non si è detto nulla ha allenamento null o assente, non false. Con l'allenamento fuori dal percorso è sempre falso: niente kcal in più.
 function allenamentoDelGiorno(dati, data) {
+  if (!seguePalestra(dati)) return { allenamento: false, origine: 'calendario' };
   const scritto = ((dati.giorni || {})[data] || {}).allenamento;
   if (typeof scritto === 'boolean') return { allenamento: scritto, origine: 'registro' };
   return { allenamento: pianoSettimana(dati, data).voci.some(v => v.data === data), origine: 'calendario' };

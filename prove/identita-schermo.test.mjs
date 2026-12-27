@@ -1,16 +1,13 @@
-// Prove a schermo dell'IDENTITÀ: nome e marchio, forma, caratteri incorporati, ambienti solo nella loro scheda, passaggio dal nome di prima.
+// Prove a schermo dell'IDENTITÀ: nome e marchio, forma, carattere incorporato, un colore per schermata, passaggio dal nome di prima.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { INDIRIZZO, NOME, giri, apri, vai, finche, composta, ruolo, rgb, senzaAvvio, nuovoContesto, finestraAperta, finestraChiusa } from './banco.mjs';
 
-const AMBIENTI = { madia: ['cibo', 'Young Serif'], maggese: ['cibo', 'Overlock'], ripresa: ['palestra', 'Graduate'], smalto: ['percorso', 'Sansita'] };
-// ciò che un ambiente può cambiare, e ciò che non deve cambiare mai
-const aspetto = p => p.evaluate(() => {
-  const s = (sel, k) => { const e = document.querySelector(sel); return e && getComputedStyle(e).getPropertyValue(k).trim(); }, var3 = sel => ['--accento', '--su-accento', '--accento-testo'].map(v => s(sel, v)).join();
-  return { vista: document.getElementById('vista').dataset.ambiente || null, titolo: s('#titolo', 'font-family').split(',')[0].replaceAll('"', ''), sezioni: (s('#vista .risposta, #vista h2, #vista .sezione-titolo', 'font-family') || '').split(',')[0].replaceAll('"', ''),
-    accento: var3('#vista'), fregio: document.querySelectorAll('#fregio:not([hidden]) path').length,
-    fisso: [var3('#barra-bassa'), var3('body'), ...['--fondo', '--testo', '--contorno', '--fig-arto', '--fig-busto', '--ok', '--no'].map(v => s('#vista', v)), s('body', 'font-family'), s('#vista', 'font-family'), s('#barra-bassa [aria-current] .ic', 'background-color'), s('.testata', 'border-bottom-color')].join('|') };
-});
+const COLORI = { '': null, cibo: 'cibo', palestra: 'palestra', percorso: 'percorso', impostazioni: null, guida: null };
+const RUOLI = ['--accento', '--su-accento', '--accento-testo', '--tinta'];
+// il colore di un elemento, ruolo per ruolo, e ciò che non deve cambiare mai
+const ruoliDi = (p, sel) => p.evaluate(([s, r]) => { const e = getComputedStyle(document.querySelector(s)); return r.map(v => e.getPropertyValue(v).trim()).join(); }, [sel, RUOLI]);
+const fisso = p => p.evaluate(() => { const s = getComputedStyle(document.getElementById('vista')); return ['--fondo', '--testo', '--contorno', '--fig-arto', '--fig-busto', '--ok', '--no', 'font-family'].map(v => s.getPropertyValue(v).trim()).join(); });
 
 giri('identità', async ({ t, p, largo, tema, immagine }) => {
   await apri(p);
@@ -22,32 +19,39 @@ giri('identità', async ({ t, p, largo, tema, immagine }) => {
     assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.cibo-valore')).fontVariantNumeric.includes('tabular-nums')), true);
   });
 
-  await t.test('ambienti: solo nella loro scheda, e solo accento, titoli e fregio', async () => {
-    const base = {};
-    for (const s of ['', 'cibo', 'palestra', 'percorso', 'impostazioni']) { await vai(p, s); base[s] = await aspetto(p); assert.deepEqual([base[s].vista, base[s].titolo, base[s].fregio], [null, 'Epilogue', 0]); }
-    await vai(p, 'impostazioni');
-    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.ambienti-scelte .segmenti')].map(g => [...g.children].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')).join())), ['AaNessuno*,AaMadia,AaMaggese', 'AaNessuno*,AaRipresa', 'AaNessuno*,AaSmalto']);
-    for (const [ambiente, [scheda, carattere]] of Object.entries(AMBIENTI)) {
-      await vai(p, 'impostazioni'); await p.click(`#ambiente-${scheda}-${ambiente}`);
-      assert.equal(await p.evaluate(([n, s]) => JSON.parse(localStorage.getItem(n + '-dati')).imp.ambienti[s], [NOME, scheda]), ambiente, 'salvato');
-      await composta(p, 'impostazioni con ' + ambiente);
-      for (const s of ['', 'impostazioni']) { await vai(p, s); assert.deepEqual(await aspetto(p), base[s], (s || 'oggi') + ' resta di base'); }
-      await vai(p, scheda);
-      const ora = await aspetto(p);
-      assert.deepEqual([ora.vista, ora.titolo, ora.sezioni, ora.fisso], [ambiente, carattere, carattere, base[scheda].fisso]);
-      assert.notEqual(ora.accento, base[scheda].accento); assert.equal(ora.fregio, 3);
-      await p.evaluate(() => document.fonts.ready);
-      assert.equal(await p.evaluate(c => [...document.fonts].some(f => f.family.includes(c) && f.status === 'loaded'), carattere), true, 'carattere incorporato');
-      await composta(p, scheda + ' con ' + ambiente); await immagine('ambiente-' + ambiente);
+  await t.test('ogni schermata ha il suo colore; Oggi, Impostazioni e Guida restano di base', async () => {
+    const base = await ruoliDi(p, 'body'), visti = {}, comune = await fisso(p);
+    for (const [s, colore] of Object.entries(COLORI)) {
+      await vai(p, s); visti[s] = await ruoliDi(p, '#vista');
+      assert.deepEqual(await p.evaluate(() => [document.getElementById('vista').dataset.colore ?? null, document.querySelector('.testata').dataset.colore ?? null]), [colore, colore], s);
+      if (colore) assert.notEqual(visti[s], base, s); else assert.equal(visti[s], base, s);
+      assert.equal(await fisso(p), comune, s + ': testo, figura, giusto e sbagliato non cambiano');
+      if (['', 'cibo', 'palestra', 'percorso'].includes(s)) {   // nella barra è pieno solo dove si è, e del suo colore
+        const [pieno, altri, atteso] = await p.evaluate(() => { const f = e => getComputedStyle(e).backgroundColor, qui = document.querySelector('#barra-bassa [aria-current]'), sonda = document.createElement('i'); sonda.style.background = getComputedStyle(qui).getPropertyValue('--accento'); document.body.append(sonda); const a = f(sonda); sonda.remove();
+          return [f(qui.querySelector('.ic')), [...document.querySelectorAll('#barra-bassa a:not([aria-current]) .ic')].map(f), a]; });
+        assert.equal(pieno, atteso, s); assert.ok(altri.every(c => c === 'rgba(0, 0, 0, 0)'), s);
+      }
+      await composta(p, (s || 'oggi') + ' a colori'); await immagine('colore-' + (s || 'oggi'));
     }
-    await vai(p, 'cibo'); await p.evaluate(() => { ciboFoglioAlimento(ciboBozzaAlimento()); }); await finestraAperta(p);
-    assert.deepEqual(await p.evaluate(() => { const s = getComputedStyle(document.querySelector('dialog h2')), b = getComputedStyle(document.querySelector('dialog .principale')); return [s.fontFamily.split(',')[0].replaceAll('"', ''), b.backgroundColor]; }), ['Epilogue', rgb(ruolo('accento')[tema])], 'i fogli restano di base');
+    assert.equal(new Set(Object.values(visti)).size, 4, 'tre colori e la base');
+    await vai(p, '');
+    for (const [id, s] of [['oggi-pasti', 'cibo'], ['oggi-allenamento', 'palestra'], ['oggi-misure', 'percorso'], ['oggi-soglie', 'cibo']]) assert.equal(await ruoliDi(p, '#' + id), visti[s], id);
+    await p.click('#oggi-misura'); await finestraAperta(p);
+    assert.equal(await ruoliDi(p, 'dialog'), visti.percorso, 'un foglio ha il colore del blocco da cui si apre');
     await p.keyboard.press('Escape'); await finestraChiusa(p);
+    await vai(p, 'cibo'); await p.evaluate(() => { ciboFoglioAlimento(ciboBozzaAlimento()); }); await finestraAperta(p);
+    assert.equal(await ruoliDi(p, 'dialog'), visti.cibo);
+    await p.keyboard.press('Escape'); await finestraChiusa(p);
+  });
+
+  await t.test('nella scheda di un esercizio corretto, errore e avvio hanno tre colori diversi', async () => {
     await vai(p, 'palestra/squat-manubrio');
-    assert.deepEqual(await p.evaluate(() => [document.getElementById('titolo').dataset.ambiente, document.getElementById('fregio').hidden, getComputedStyle(document.querySelector('.fig-arto')).fill]), ['ripresa', true, rgb(ruolo('fig-arto')[tema])], 'sotto-pagina: accento e titoli sì, fregio no, figura di base');
-    await composta(p, 'scheda con ripresa');
-    await p.evaluate(() => imposta('ambienti', { cibo: null, palestra: null, percorso: null })); await vai(p, 'cibo');
-    assert.deepEqual(await aspetto(p), base.cibo, 'nessuno: tutto come prima');
+    const fondo = sel => p.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, sel), accento = await p.evaluate(() => { const s = document.createElement('i'); s.style.background = 'var(--accento)'; document.getElementById('vista').append(s); const c = getComputedStyle(s).backgroundColor; s.remove(); return c; });
+    assert.equal(await fondo('#pal-corretto'), rgb(ruolo('ok')[tema])); assert.equal(await fondo('#pal-moto'), accento);
+    await p.click('.pal-variante.pal-no');
+    assert.equal(await fondo('.pal-variante.pal-no'), rgb(ruolo('no')[tema])); assert.notEqual(await fondo('#pal-corretto'), rgb(ruolo('ok')[tema]));
+    assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.fig-arto')).fill), rgb(ruolo('fig-arto')[tema]), 'la figura non segue i colori');
+    await composta(p, 'scheda con un errore');
   });
 });
 

@@ -379,3 +379,39 @@ test('formule a confronto e calo d\'acqua dei primi tempi', () => {
   assert.equal(m('confrontoFormule')({}, INIZIO), null);
   assert.match(verifica(scenario({ pesi: [80, 78.9, 77.8, 76.7] }), '2026-12-26').testo, /potrebbe risentirne.*acqua/);
 });
+
+test('solo allenamento: niente deficit, verifica sulle sedute, nessuna proposta anche con il peso fermo; il peso basso si dice sempre', () => {
+  const fermo = { pesi: [80, 80, 80, 80], giorni: 27 }, solo = scenario({ ...fermo, percorso: { segue: 'palestra' } });
+  assert.notEqual(verifica(scenario(fermo)).proposta, undefined);
+  assert.equal(m('deficitScelto')(solo, '2027-01-02'), 0);
+  assert.equal(m('avvisoGiorniBassi')(solo, '2027-01-02'), null);
+  const v = verifica(solo);
+  assert.deepEqual([v.verdetto, v.proposta, v.consigli], ['sedute mancate', null, []]);
+  assert.match(v.testo, /^Nessuna seduta svolta su 3\. .*Il peso è stabile\.$/);
+  const fatte = scenario({ ...fermo, percorso: { segue: 'palestra' } });
+  fatte.allenamenti = ['2026-12-28', '2026-12-30', '2027-01-01'].map((data, i) => ({ id: 'a' + i, data, seduta: 'seduta-a', serie: [{ esercizio: 'plank', n: 1, rip: 20 }] }));
+  assert.equal(verifica(fatte).verdetto, 'sedute fatte');
+  assert.match(verifica(scenario({ pesi: [50], profilo: { altezza: 180, peso: 50 }, percorso: { segue: 'palestra' } })).testo, /parlane con un medico/);
+  assert.equal(verifica(solo, '2026-12-01').verdetto, 'non iniziato');
+  const tardi = scenario({ giorni: 7, percorso: { segue: 'palestra', inizio: '2026-12-13' } });   // si parte di domenica: quella settimana non ha sedute
+  assert.equal(verifica(tardi, '2026-12-13').verdetto, 'sedute nessuna');
+});
+
+test('solo cibo: nessun giorno di allenamento, niente kcal in più, niente sedute nelle tappe', () => {
+  const d = scenario({ pesi: [80, 79.6, 79.2, 78.8], percorso: { segue: 'cibo' } }), data = '2027-01-01';   // venerdì: con tre sedute sarebbe in calendario
+  d.giorni[data] = { pasti: {}, allenamento: true, peso: null, vita: null };
+  assert.equal(m('extraScelto')(d), 0);
+  assert.equal(m('allenamentoDelGiorno')(d, data).allenamento, false);
+  assert.equal(m('obiettivoGiorno')(d, data).kcal, m('obiettivoGiorno')(d, '2027-01-02').kcal);
+  const t = m('riassuntoTappa')(d, 2, '2027-01-02');
+  assert.equal(t.sedute.previste, 0); assert.deepEqual(piano(t.segue), { cibo: true, palestra: false });
+});
+
+test('le due parti: una resta sempre accesa, e il cambio non riscrive le tappe passate', () => {
+  const con = m('segueCon');
+  assert.deepEqual([con('tutto', 'cibo', false), con('tutto', 'palestra', false), con('cibo', 'cibo', false), con('palestra', 'palestra', false), con('cibo', 'palestra', true), con('palestra', 'cibo', true), con('cibo', 'cibo', true)], ['palestra', 'cibo', null, null, 'tutto', 'tutto', 'cibo']);
+  const d = scenario({ pesi: [80, 79.6, 79.2, 78.8] }), dopo = { ...d, ...m('cambiaPercorso')(d, { segue: 'palestra' }, '2026-12-30') };
+  assert.equal(dopo.percorso.segue, 'palestra');
+  assert.deepEqual(piano(dopo.percorso.modifiche.map(x => [x.cosa, x.da ?? null, x.a])), [['segue', null, 'palestra']]);
+  assert.equal(m('riassuntoTappa')(dopo, 2, '2027-01-02').segue.cibo, true); assert.equal(m('riassuntoTappa')(dopo, 4, '2027-01-02').segue.cibo, false);
+});

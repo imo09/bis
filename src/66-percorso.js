@@ -11,7 +11,7 @@ let percAvviso = null;                // l'ultimo avviso di questa schermata: un
 // ---------- parole ----------
 const PERC_VITA = [['sedentaria', 'Sedentaria'], ['inPiedi', 'In piedi'], ['inMoto', 'Sempre in movimento']].map(([k, nome]) => [String(parametro('vitaQuotidiana')[k]), nome]);
 const PERC_SESSO = [['M', 'Uomo'], ['F', 'Donna']];
-const PERC_NOMI = { deficit: 'Deficit', fabbisogno: 'Fabbisogno', extraAllenamento: 'Kcal per l\'allenamento', sedute: 'Sedute a settimana', inizio: 'Data d\'inizio', esclusi: 'Alimenti esclusi', traguardo: 'Peso da raggiungere',
+const PERC_NOMI = { deficit: 'Deficit', fabbisogno: 'Fabbisogno', extraAllenamento: 'Kcal per l\'allenamento', sedute: 'Sedute a settimana', inizio: 'Data d\'inizio', esclusi: 'Alimenti esclusi', traguardo: 'Peso da raggiungere', segue: 'Nel percorso',
   sesso: 'Sesso', eta: 'Età', altezza: 'Altezza', peso: 'Peso di partenza', attivita: 'Vita quotidiana' };
 // verdetto -> parola breve, segno, frase per la risposta in alto
 const PERC_ESITI = {
@@ -29,6 +29,10 @@ const PERC_ESITI = {
   'mantenimento': ['Mantenimento', 'fatto', 'il peso è stabile.'],
   'traguardo': ['Peso raggiunto', 'fatto', 'sei al peso che avevi scelto.'],
   'sottopeso': ['Nessun deficit', 'fermo', 'per la tua altezza non c\'è nulla da togliere.'],
+  'sedute fatte': ['Sedute fatte', 'fatto', 'le sedute della settimana sono fatte.'],
+  'sedute nessuna': ['Nessuna seduta', 'pausa', 'questa settimana non ha sedute.'],
+  'sedute in corso': ['Sedute da fare', 'inCorso', 'le sedute della settimana sono in corso.'],
+  'sedute mancate': ['Sedute mancate', 'saltato', 'la settimana si chiude con meno sedute del previsto.'],
   'non iniziato': ['Non ancora partito', 'inCorso', '']
 };
 const percEsito = verdetto => PERC_ESITI[verdetto] || [verdetto, 'inCorso', ''];   // un verdetto nuovo non ferma la schermata
@@ -47,6 +51,7 @@ function percValore(cosa, v) {
   if (cosa === 'esclusi') return (v || []).join(', ') || 'nessuno';
   if (cosa === 'traguardo') return v ? percKg(v) : 'nessuno';
   if (cosa === 'deficit' && v === 0) return 'mantenimento';
+  if (cosa === 'segue') return { cibo: 'solo cibo', palestra: 'solo allenamento' }[v] || 'cibo e allenamento';
   if (v === null || v === undefined) return '-';
   if (cosa === 'attivita') return (PERC_VITA.find(([n]) => Number(n) === v) || [0, numero(v)])[1].toLowerCase();
   if (cosa === 'sesso') return v === 'F' ? 'donna' : 'uomo';
@@ -54,7 +59,8 @@ function percValore(cosa, v) {
   return forma ? forma(v) : String(v);
 }
 // Il profilo è ancora quello di partenza, uguale per tutti: nessuno l'ha toccato.
-const percNeutro = () => !dataValida(D.percorso.inizio) || (!D.modificati.profilo && Object.entries(PROFILO_NEUTRO).every(([k, v]) => D.profilo[k] === v));
+const percDiEsempio = () => (!D.modificati.profilo && Object.entries(PROFILO_NEUTRO).every(([k, v]) => D.profilo[k] === v));
+const percNeutro = () => !dataValida(D.percorso.inizio) || segueCibo(D) && percDiEsempio();   // senza il cibo il profilo non serve: si parte subito
 
 // ---------- schermata ----------
 function vistaPercorso() {
@@ -62,6 +68,7 @@ function vistaPercorso() {
   const aperta = percAperta(oggi, verifica), strada = percStrada(oggi, tappa, aperta), giudizio = percVerifica(oggi, verifica);
   return [
     percRisposta(oggi, tappa, verifica),
+    percSegue(),
     ...(aperta ? [giudizio, strada] : [strada, giudizio]),   // se c'è da decidere, viene prima
     percAndamento(oggi),
     percTaratura(oggi),
@@ -74,7 +81,7 @@ function vistaPercorso() {
 function percFrase(tappa, verifica) {
   if (tappa.stato !== 'in corso') return tappa.stato === 'non iniziato' ? 'Il percorso parte il ' + percData(D.percorso.inizio, true) + '.' : 'Scegli da quando partire.';
   if (percNeutro()) return 'Tappa ' + tappa.settimana + ': mancano ancora i tuoi dati.';
-  const oggi = giorno(), fermo = !deficitScelto(D, oggi), capo = 'Tappa ' + tappa.settimana + (fermo ? ', al mantenimento' : tappa.periodo === 'pausa' ? ', di pausa' : ', in deficit');
+  const oggi = giorno(), fermo = !deficitScelto(D, oggi), capo = 'Tappa ' + tappa.settimana + (!segueCibo(D) ? ', solo allenamento' : fermo ? ', al mantenimento' : tappa.periodo === 'pausa' ? ', di pausa' : ', in deficit');
   const coda = percAperta(oggi, verifica) ? ' C\'è una proposta.' : '';
   if (verifica.verdetto === 'dati insufficienti') return capo + '. ' + percManca(oggi) + coda;
   if (verifica.verdetto === 'mantenimento' && verifica.proposta) return capo + ': il peso scende ancora un poco.' + coda;
@@ -96,10 +103,27 @@ function percRisposta(oggi, tappa, verifica) {
     el('p.risposta', { testo: percFrase(tappa, verifica) }),
     neutro ? el('button.btn.principale', { type: 'button', id: 'perc-imposta', testo: 'Imposta i tuoi dati', onclick: () => percFoglioProfilo(true) })
       : el('ul.perc-cifre', {},
-        cifra('peso', percKg(peso && peso.valore), peso && peso.data ? 'peso, ' + percData(peso.data) : 'peso di partenza'),
-        cifra('energia', percKcal(obiettivo && obiettivo.kcal), obiettivo && obiettivo.allenamento ? 'oggi, con seduta' : 'obiettivo oggi'),
-        cifra('palestra', palestra.previste ? palSvolte(palestra) : palestra.svolte ? String(palestra.svolte) : '-', 'sedute')),
+        peso && !peso.data && percDiEsempio() ? cifra('peso', '-', 'peso') : cifra('peso', percKg(peso && peso.valore), peso && peso.data ? 'peso, ' + percData(peso.data) : 'peso di partenza'),
+        segueCibo(D) && cifra('energia', percKcal(obiettivo && obiettivo.kcal), obiettivo && obiettivo.allenamento ? 'oggi, con seduta' : 'obiettivo oggi'),
+        seguePalestra(D) && cifra('palestra', palestra.previste ? palSvolte(palestra) : palestra.svolte ? String(palestra.svolte) : '-', 'sedute')),
     !neutro && percFatto && el('a.btn.principale', { href: '#', id: 'perc-vai-oggi' }, icona('oggi'), 'Vai a oggi'));
+}
+
+// ---------- 2. che cosa conta nel percorso ----------
+// Due interruttori, uno sempre acceso. Spegnerne uno non toglie nulla: la sua scheda resta, i suoi dati anche, ma non entrano più nel percorso.
+function percSegue() {
+  const riga = (parte, segno, nome, acceso) => el('div.riga', { 'data-colore': parte }, icona(segno), el('span.etichetta.cresce', { testo: nome }), interruttore('perc-segue-' + parte, nome + ' nel percorso', acceso, si => {
+    const segue = segueCon(D.percorso.segue, parte, si);
+    if (segue) percCambia({ segue }, si ? nome + ' nel percorso' : nome + ' fuori dal percorso'); else avviso('Almeno uno resta acceso');
+  }));
+  return el('section.scheda.blocco', { id: 'perc-segue' },
+    el('div.campo-testa', {}, el('h2.etichetta', { testo: 'Nel percorso' }), info('percSegue')),
+    el('div.perc-parti', {}, riga('cibo', 'cibo', 'Cibo', segueCibo(D)), riga('palestra', 'palestra', 'Allenamento', seguePalestra(D))));
+}
+// La riga in cima a Cibo e a Palestra quando quella parte è spenta: si usa lo stesso, e da qui si arriva all'interruttore
+function percFuori(parte) {
+  if (parte === 'cibo' ? segueCibo(D) : seguePalestra(D)) return null;
+  return el('p.scheda.perc-fuori', { id: 'perc-fuori' }, el('span.cresce', { testo: 'Fuori dal percorso' }), info('percSegue'), el('a.rimando', { href: '#percorso', testo: 'Apri Percorso' }));
 }
 
 // ---------- 3. la verifica della settimana ----------
@@ -121,10 +145,11 @@ function percProposta(oggi, proposta) {
   const conto = dati => { const e = effettoDeficit(dati, deficitScelto(dati, oggi), oggi); return e && e.kcal; };
   // a parole di tutti i giorni: quanto cambia nel piatto. I termini del calcolo stanno nella "i"
   const [da, a] = [D, applicaProposta(D, proposta)].map(dati => { const k = conto(dati); return k === null ? null : Math.round(k); }), extra = Math.round(extraScelto(D)), n = x => numero(x, 0);
+  const senza = seguePalestra(D) ? ' senza seduta' : '', con = testo => seguePalestra(D) ? testo : '';
   const titolo = ['deficit', 'fabbisogno'].includes(proposta.tipo) && da !== a ? `Mangia ${Math.abs(a - da) % 10 ? 'circa ' : ''}${n(Math.max(10, Math.round(Math.abs(a - da) / 10) * 10))} kcal in ${a < da ? 'meno' : 'più'} al giorno` : proposta.testo;
   return el('div.perc-proposta', { id: 'perc-proposta' },
     el('p', {}, el('b', { testo: titolo })),
-    da !== null && el('p.tenue', { testo: da === a ? `L'obiettivo resta di ${n(a)} kcal senza seduta, ${n(a + extra)} con la seduta.` : `Da ${n(da)} a ${n(a)} kcal senza seduta, da ${n(da + extra)} a ${n(a + extra)} con la seduta.` }),
+    da !== null && el('p.tenue', { testo: da === a ? `L'obiettivo resta di ${n(a)} kcal${senza}${con(`, ${n(a + extra)} con la seduta`)}.` : `Da ${n(da)} a ${n(a)} kcal${senza}${con(`, da ${n(da + extra)} a ${n(a + extra)} con la seduta`)}.` }),
     el('div.perc-coppia', {},
       el('button.btn', { type: 'button', id: 'perc-non-ora', testo: 'Non ora', onclick: () => percRimanda(oggi) }),
       el('button.btn.principale', { type: 'button', id: 'perc-accetta', testo: 'Accetta', onclick: () => {
@@ -311,13 +336,13 @@ function percSegna(giorni, data, valori) { return { ...giorni, [data]: { pasti: 
 
 // ---------- 5. taratura ----------
 function percTaratura(oggi) {
-  const p = D.profilo, f = fabbisogno(D, oggi), deficit = deficitScelto(D, oggi), limiti = limitiDeficit(D, oggi), o = obiettivoGiorno(D, oggi);
+  const mangia = segueCibo(D), allena = seguePalestra(D), p = D.profilo, f = fabbisogno(D, oggi), deficit = deficitScelto(D, oggi), limiti = limitiDeficit(D, oggi), o = obiettivoGiorno(D, oggi);
   const voce = (id, segno, nome, valore, apri) => el('li', {}, el('button.perc-voce', { type: 'button', id, onclick: apri }, icona(segno), el('span.due', {}, el('span', { testo: nome }), el('span.perc-valore', { testo: valore }))));
   const effetto = el('ul.elenco', { id: 'perc-effetto', 'aria-live': 'polite' }), etichetta = el('span.perc-quota.mono');
   const mostra = quota => {
     const e = effettoDeficit(D, quota, oggi), riga = (nome, valore) => el('li', {}, el('span.cresce', { testo: nome }), el('span.importo', { testo: valore }));
     etichetta.textContent = percQuota(quota);
-    effetto.replaceChildren(...e ? [riga('Giorni senza seduta', percKcal(e.kcal)), riga('Giorni di seduta', percKcal(e.kcal + extraScelto(D))), e.quota > 0 && riga('Perdita stimata', numero(e.perdita) + ' kg/settimana'),
+    effetto.replaceChildren(...e ? [riga(allena ? 'Giorni senza seduta' : 'Ogni giorno', percKcal(e.kcal)), allena && riga('Giorni di seduta', percKcal(e.kcal + extraScelto(D))), e.quota > 0 && riga('Perdita stimata', numero(e.perdita) + ' kg/settimana'),
       e.limite === 'soglia' && riga('Fermato dalla soglia minima', percKcal(e.sogliaMinima)), e.limite === 'tetto' && riga('Fermato dal tetto', percQuota(limiti.max) + ' in meno')].filter(Boolean) : [riga('Obiettivo', '-')]);
   };
   // niente id: disegna() rimetterebbe il valore di prima dopo un "Annulla"
@@ -331,24 +356,24 @@ function percTaratura(oggi) {
   // deficit o mantenimento; a chi è sottopeso non si propone di togliere nulla
   const basso = limiti.classe === 'sottopeso', scegli = modo => percCambia({ deficit: modo === 'mantenimento' ? 0 : Math.min(parametro('deficitPartenza'), limiti.max) }, modo === 'mantenimento' ? 'Mantenimento scelto' : 'Deficit scelto');
   const spiega = () => o && ('Oggi ' + percKcal(o.kcal) + ': fabbisogno ' + numero(o.fabbisogno, 0) + (o.deficit >= 1 ? ', meno ' + numero(o.deficit, 0) : '') + (o.extra ? ', più ' + numero(o.extra, 0) + ' per la seduta' : '') + '.' + oggiSpiegaTetto(o, oggi));
-  return sezione('perc-taratura', 'Taratura', deficit ? 'Deficit ' + percQuota(deficit) : 'Mantenimento',
-    el('div.campo', {}, el('div.campo-testa', {}, el('span.etichetta', { testo: 'Quanto mangiare' }), palSpiega(info('percDeficit'), spiega, 'deficit'), el('span.cresce'), deficit > 0 && el('span.etichetta', {}, etichetta)),
+  return sezione('perc-taratura', 'Taratura', !mangia ? conta(D.percorso.sedute, 'seduta', 'sedute') + ' a settimana' : deficit ? 'Deficit ' + percQuota(deficit) : 'Mantenimento',
+    mangia && el('div.campo', {}, el('div.campo-testa', {}, el('span.etichetta', { testo: 'Quanto mangiare' }), palSpiega(info('percDeficit'), spiega, 'deficit'), el('span.cresce'), deficit > 0 && el('span.etichetta', {}, etichetta)),
       !basso && segmenti('perc-modo', 'Quanto mangiare', [['deficit', 'Deficit'], ['mantenimento', 'Mantenimento']], deficit ? 'deficit' : 'mantenimento', scegli),
       deficit > 0 && cursore),
-    o && o.avviso && el('ul.elenco', {}, el('li', { id: 'perc-peso' }, el('span.cresce', { testo: o.avviso }))),
-    effetto,
-    el('div.campo-testa', {}, el('span.etichetta', { testo: 'Profilo e fabbisogno' }), palSpiega(info('percFabbisogno'), () => f && 'Adesso ' + percKcal(f.kcal) + (f.origine === 'tarato' ? ', scelto da te o da una proposta.' : ', dalla formula.'), 'metabolismoBase', 'vitaQuotidiana')),
+    mangia && o && o.avviso && el('ul.elenco', {}, el('li', { id: 'perc-peso' }, el('span.cresce', { testo: o.avviso }))),
+    mangia && effetto,
+    el('div.campo-testa', {}, el('span.etichetta', { testo: mangia ? 'Profilo e fabbisogno' : 'Profilo' }), mangia && palSpiega(info('percFabbisogno'), () => f && 'Adesso ' + percKcal(f.kcal) + (f.origine === 'tarato' ? ', scelto da te o da una proposta.' : ', dalla formula.'), 'metabolismoBase', 'vitaQuotidiana')),
     el('ul.elenco', {},
-      voce('perc-apri-profilo', 'profilo', 'Profilo', percNeutro() ? 'da impostare' : [percValore('sesso', p.sesso), percValore('eta', p.eta), percValore('altezza', p.altezza)].join(', '), () => percFoglioProfilo(percNeutro())),
-      voce('perc-apri-fabbisogno', 'energia', 'Fabbisogno', f ? percKcal(f.kcal) + (f.origine !== 'tarato' ? ', calcolato' : fabbisognoProposto(D) ? ', dalla proposta del ' + percData(fabbisognoProposto(D)) : ', a mano') : '-', () => percFoglioFabbisogno(oggi)),
-      voce('perc-apri-reale', 'peso', 'Dalle pesate', percReale(fabbisognoReale(D, oggi)), () => percFoglioFabbisogno(oggi)),
-      voce('perc-apri-extra', 'palestra', 'Giorno di allenamento', '+' + percKcal(extraScelto(D)), percFoglioExtra)),
-    el('div.campo', {}, el('div.campo-testa', {}, el('span.etichetta', { testo: 'Sedute a settimana' }), palSpiega(info('palSedute'), calendarioSedute(D.percorso.sedute, tappaCorrente(D, oggi).settimana || 1).avviso, 'sedutePerSettimana')),
+      voce('perc-apri-profilo', 'profilo', 'Profilo', percDiEsempio() ? 'da impostare' : [percValore('sesso', p.sesso), percValore('eta', p.eta), percValore('altezza', p.altezza)].join(', '), () => percFoglioProfilo(percNeutro())),
+      mangia && voce('perc-apri-fabbisogno', 'energia', 'Fabbisogno', f ? percKcal(f.kcal) + (f.origine !== 'tarato' ? ', calcolato' : fabbisognoProposto(D) ? ', dalla proposta del ' + percData(fabbisognoProposto(D)) : ', a mano') : '-', () => percFoglioFabbisogno(oggi)),
+      mangia && voce('perc-apri-reale', 'peso', 'Dalle pesate', percReale(fabbisognoReale(D, oggi)), () => percFoglioFabbisogno(oggi)),
+      mangia && allena && voce('perc-apri-extra', 'palestra', 'Giorno di allenamento', '+' + percKcal(extraScelto(D)), percFoglioExtra)),
+    allena && el('div.campo', {}, el('div.campo-testa', {}, el('span.etichetta', { testo: 'Sedute a settimana' }), palSpiega(info('palSedute'), calendarioSedute(D.percorso.sedute, tappaCorrente(D, oggi).settimana || 1).avviso, 'sedutePerSettimana')),
       segmenti('perc-sedute', 'Sedute a settimana', [2, 3, 4].map(n => [n, String(n)]), D.percorso.sedute, n => percCambia({ sedute: n }, 'Sedute cambiate'))),
     el('ul.elenco', {},
-      !basso && voce('perc-apri-traguardo', 'bersaglio', 'Peso da raggiungere', percValore('traguardo', D.percorso.traguardo), percFoglioTraguardo),
+      mangia && !basso && voce('perc-apri-traguardo', 'bersaglio', 'Peso da raggiungere', percValore('traguardo', D.percorso.traguardo), percFoglioTraguardo),
       voce('perc-apri-inizio', 'calendario', 'Data d\'inizio', percData(D.percorso.inizio, true), percFoglioInizio),
-      voce('perc-apri-esclusi', 'escluso', 'Alimenti esclusi', percValore('esclusi', D.percorso.esclusi), percFoglioEsclusi)));
+      mangia && voce('perc-apri-esclusi', 'escluso', 'Alimenti esclusi', percValore('esclusi', D.percorso.esclusi), percFoglioEsclusi)));
 }
 
 // ---------- 6. storico ----------

@@ -491,7 +491,7 @@ test('montaggio: comandi, riduci movimento, fuori vista, spegnimento', async t =
   await p.evaluate(() => f.pausa());
   assert.equal(await siMuove(p), false);
   await p.evaluate(() => f.vai('fondo'));
-  assert.deepEqual(await p.evaluate(() => f.stato()), { variante: 'corretto', fase: 'fondo', inMoto: false });
+  assert.deepEqual(await p.evaluate(() => f.stato()), { variante: 'corretto', vista: 'lato', fase: 'fondo', inMoto: false });
   await p.evaluate(() => f.errore('talloni-su'));
   assert.equal(await p.evaluate(() => q.innerText.split('\n')[0]), 'Errore: talloni che si alzano');
   assert.ok((await disegno(p)).includes('fig-fantasma'), 'la posa giusta resta tratteggiata');
@@ -499,7 +499,7 @@ test('montaggio: comandi, riduci movimento, fuori vista, spegnimento', async t =
   // un passo con una vista sua: la figura cambia punto di vista e lo dice, poi torna
   await p.evaluate(() => { f.smonta(); window.f = montaFigura(q, 'alzate-laterali', {}); f.corretto(); f.vai('piano'); });
   assert.equal(await p.evaluate(() => q.querySelector('.figura-vista').textContent), 'dall\'alto');
-  assert.deepEqual(await p.evaluate(() => f.stato()), { variante: 'corretto', fase: 'arrivo', inMoto: false });
+  assert.deepEqual(await p.evaluate(() => f.stato()), { variante: 'corretto', vista: await p.evaluate(() => f.stato().vista), fase: 'arrivo', inMoto: false });
   await p.evaluate(() => f.vai('arrivo'));
   assert.equal(await p.evaluate(() => q.querySelector('.figura-vista').textContent), 'di fronte');
   await p.evaluate(() => { f.smonta(); window.f = montaFigura(q, 'squat-manubrio', { quandoCambia: s => cambi.push(s) }); });
@@ -518,9 +518,24 @@ test('montaggio: comandi, riduci movimento, fuori vista, spegnimento', async t =
   assert.deepEqual(p.guasti, []);
 
   const r = await apri({ reducedMotion: 'reduce' });
-  assert.deepEqual(await r.evaluate(() => f.stato()), { variante: 'corretto', fase: 'fondo', inMoto: false });
+  assert.deepEqual(await r.evaluate(() => f.stato()), { variante: 'corretto', vista: 'lato', fase: 'fondo', inMoto: false });
   assert.equal(await siMuove(r), false, 'con riduci movimento è ferma');
   await r.evaluate(() => f.avvia());
   assert.ok(await siMuove(r), 'ma si muove se lo si chiede');
   assert.deepEqual(r.guasti, []);
+});
+
+test('lati della figura: ogni voce è un esercizio, con lati veri, il suo compreso, che si disegnano per tutto il giro', () => {
+  const VISTE = prendi('VISTE_ESERCIZI'), viste = prendi('visteEsercizio'), lati = [...prendi('LATI')].map(([v]) => v);
+  for (const [id, dette] of Object.entries(VISTE)) {
+    assert.ok(ANIMAZIONI[id], id); assert.ok(dette.length > 1 && dette.every(v => lati.includes(v)), id);
+    const tutte = [...viste(id)];
+    assert.ok(tutte.includes(ANIMAZIONI[id].vista) && dette.every(v => tutte.includes(v)), id);
+    for (const v of tutte) {
+      const li = F.linea(F.variante(ANIMAZIONI[id], null, v)), q = D.riquadro(ANIMAZIONI[id], v);
+      assert.equal(li.v.vista, v); assert.ok(q.every(Number.isFinite), id + ' ' + v);
+      for (const quota of [0, .5, .99]) assert.doesNotMatch(D.forme(li, li.durata * quota, q, null), /NaN|undefined/, id + ' ' + v);
+    }
+  }
+  for (const id of Object.keys(ANIMAZIONI)) if (!VISTE[id]) assert.deepEqual([...viste(id)], [ANIMAZIONI[id].vista], id);
 });
