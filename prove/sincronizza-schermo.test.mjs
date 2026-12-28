@@ -41,6 +41,7 @@ giri('sincronizzazione', async ({ t, p, contesto, largo, tema, immagine }) => {
   };
   const riassunto = atteso => finche(p, t => { const s = document.querySelector('#sincronizza .sezione-riassunto'); return s && s.textContent.startsWith(t); }, atteso);
   const frase = () => p.evaluate(() => document.querySelector('#sincronizza .etichetta').textContent);
+  const icona = () => p.evaluate(() => document.querySelector('#ciclo svg').dataset.ciclo);
   const nomi = () => p.evaluate(() => vivi(D.alimenti).filter(a => a.id.startsWith('prova-')).map(a => a.nome).sort());
   const tornato = () => finche(p, () => location.hash === '#impostazioni' && !location.search && document.getElementById('sincronizza') && !document.documentElement.dataset.avvio);
 
@@ -58,6 +59,13 @@ giri('sincronizzazione', async ({ t, p, contesto, largo, tema, immagine }) => {
     await p.evaluate(() => { delete crypto.subtle; });
     assert.deepEqual(await stato(), ['Dropbox non è collegato', 1]);
     await composta(p, 'sezione da collegare');
+    // l'icona in barra: dice che manca Dropbox, sta accanto all'ingranaggio e porta qui
+    await vai(p, '');
+    assert.deepEqual(await p.$eval('#ciclo', b => { const r = b.getBoundingClientRect(); return [b.firstElementChild.dataset.ciclo, r.width, r.height, r.right <= document.getElementById('ingranaggio').getBoundingClientRect().left + 1, /Dropbox non è collegato/.test(b.getAttribute('aria-label'))]; }), ['spenta', 44, 44, true, true]);
+    await p.click('#ciclo');
+    await avvisoIntero(p, 'Dropbox non è collegato');
+    await p.waitForSelector('#sinc-collega');
+    await svuotaAvvisi(p);
     await immagine('dropbox-da-collegare');
   });
 
@@ -132,11 +140,14 @@ giri('sincronizzazione', async ({ t, p, contesto, largo, tema, immagine }) => {
     await p.keyboard.press('Escape');
   });
 
-  await t.test('senza rete: nessun avviso, lo stato si legge nella sezione; quando torna si riparte', async () => {
+  await t.test('senza rete: il giro chiesto lo dice, quello automatico no; lo stato si legge nella sezione e nell\'icona; quando torna si riparte', async () => {
     x.senzaRete = true;
     await p.click('#sinc-ora');
     await riassunto('Attesa di rete');
-    assert.deepEqual([await frase(), await p.evaluate(() => document.querySelectorAll('.avviso, #striscia > *').length)], ['In attesa di rete', 0]);
+    await avvisoIntero(p, 'Senza rete');
+    await svuotaAvvisi(p);
+    await p.evaluate(() => sincronizza());
+    assert.deepEqual([await frase(), await icona(), await p.evaluate(() => document.querySelectorAll('.avviso, #striscia > *').length)], ['In attesa di rete', 'rete', 0]);
     await composta(p, 'senza rete');
     x.senzaRete = false;
     await p.evaluate(() => dispatchEvent(new Event('online')));
@@ -212,6 +223,11 @@ giri('sincronizzazione', async ({ t, p, contesto, largo, tema, immagine }) => {
     x.metti('/dati.json', JSON.stringify(altri));
     await p.reload({ waitUntil: 'domcontentloaded' });
     await finche(p, () => D.alimenti.some(a => a.id === 'prova-apertura'));
+    await finche(p, () => document.querySelector('#ciclo svg').dataset.ciclo === 'ok');
+    await immagine('dropbox-icona');
+    await svuotaAvvisi(p);
+    await p.click('#ciclo');
+    await avvisoIntero(p, 'Dati allineati con Dropbox');
     await svuotaAvvisi(p);
     await vai(p, 'impostazioni');
     await finche(p, () => !sincInCorso);
@@ -220,6 +236,7 @@ giri('sincronizzazione', async ({ t, p, contesto, largo, tema, immagine }) => {
     await p.click('#sinc-ora');
     await riassunto('Da ricollegare');
     assert.deepEqual([await p.evaluate(k => localStorage.getItem(k), VOCE), await nomi()], ['{"scaduto":true}', dopo]);
+    assert.equal(await icona(), 'errore');
     await composta(p, 'da ricollegare');
   });
 

@@ -88,7 +88,7 @@ giri('dotazione comune', async ({ t, p, contesto, ascolta, largo, alto, tema, sc
     await vai(p, 'impostazioni');
     await composta(p, 'impostazioni');
     await finche(p, () => document.querySelector('#pacchetto .sezione-riassunto').textContent);   // il magazzino risponde dopo un attimo
-    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.sezione-riassunto')].map(r => [r.textContent, r.scrollWidth <= r.clientWidth])), [['Tema automatico', true], ['Icone accese', true], [await p.evaluate(() => riassuntoDati(D)), true], ['Nessuno', true], ['Spento', true]], 'i riassunti stanno nella riga');
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.sezione-riassunto')].map(r => [r.textContent, r.scrollWidth <= r.clientWidth])), [['Tema automatico', true], ['Icone accese', true], [await p.evaluate(() => riassuntoDati(D)), true], ['Nessuno', true], ['Non collegata', true], ['Spento', true]], 'i riassunti stanno nella riga');
     if (largo === 390 && tema === 'scuro') { await pausa(300); await immagine('impostazioni'); }
     await p.click('#indietro');
     await finche(p, () => location.hash === '');
@@ -251,7 +251,7 @@ giri('dotazione comune', async ({ t, p, contesto, ascolta, largo, alto, tema, sc
   await t.test('icone di aiuto: si spengono dalle Impostazioni, la Guida resta raggiungibile', async () => {
     const visibili = () => p.evaluate(() => [...document.querySelectorAll('.i')].filter(e => e.getBoundingClientRect().width).length);
     await vai(p, 'impostazioni');
-    assert.equal(await visibili(), 8);   // tema, avvio, icone, copia, esempi, pacchetto, chiave, costo e dati; Dropbox non è attivo e non c'è
+    assert.equal(await visibili(), 9);   // tema, avvio, icone, copia, esempi, pacchetto, Dropbox, chiave, costo e dati
     await p.click('#aiuti');
     assert.deepEqual([await p.getAttribute('#aiuti', 'aria-checked'), await visibili(), await p.textContent('#aiuto .sezione-riassunto')], ['false', 0, 'Icone spente']);
     await composta(p, 'impostazioni senza icone');
@@ -268,7 +268,7 @@ giri('dotazione comune', async ({ t, p, contesto, ascolta, largo, alto, tema, sc
     assert.match(await p.textContent('#guida-percLimiti'), /medico/);
     await vai(p, 'impostazioni');
     await p.click('#aiuti');
-    assert.equal(await visibili(), 8);   // tema, avvio, icone, copia, esempi, pacchetto, chiave, costo e dati; Dropbox non è attivo e non c'è
+    assert.equal(await visibili(), 9);   // tema, avvio, icone, copia, esempi, pacchetto, Dropbox, chiave, costo e dati
   });
 
   await t.test('avvisi: su una riga, al massimo due; uno con un\'azione non viene mai spinto fuori; il Tab porta sull\'azione e riporta indietro', async () => {
