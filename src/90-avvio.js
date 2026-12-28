@@ -102,6 +102,7 @@ function disegna() {
   for (const nodo of [pagina, document.querySelector('.testata')]) if (colore) nodo.dataset.colore = colore; else delete nodo.dataset.colore;
   disegnaBarraBassa(nome, chiave);
   segnaIngranaggio();
+  sincSegnaIcona();
   document.getElementById('azione').replaceChildren(...[comando].filter(Boolean));
   document.getElementById('ingranaggio').hidden = !!comando || nome === 'impostazioni' || nome === 'guida';   // dove non porterebbe altrove non c'è
   let pezzi;
@@ -207,6 +208,7 @@ function recupero({ grezzo, daParte, pieni, piuNuovi }) {
 function avvia() {
   document.getElementById('ingranaggio').append(icona('ingranaggio'));
   document.getElementById('indietro').append(icona('indietro'));
+  document.getElementById('ciclo').addEventListener('click', sincToccaIcona);
   if (!history.state) history.replaceState({ passo: 0 }, '');   // il primo passo dentro l'app
   if (history.state.finestra) history.go(-history.state.finestra);   // pagina ricaricata con dei fogli aperti: i loro passi in più si restituiscono
   // parte comunque: se i dati non si leggono, una versione nuova può ancora arrivare. Dove il browser lo nega (visualizzatori di file) si va avanti senza

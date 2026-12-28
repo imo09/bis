@@ -8,6 +8,7 @@ let sincInCorso = null;        // la promessa del giro in corso: ce n'è al mass
 let sincRifai = null;          // qualcosa è cambiato durante il giro: { chiesto }, e alla fine se ne fa un altro
 let sincGuasto = null;         // il tipo dell'ultimo guasto (SINC_PAROLE), null se è andata bene
 let sincNovita = '';           // che cosa ha portato l'ultima unione, a parole
+let sincApertura = false;      // il giro in corso è il primo dopo l'apertura: se va bene lo si dice una volta
 let sincApplico = false;       // il salvataggio in corso è quello della sincronizzazione: non ne chiede un'altra
 
 // ---------- quando ----------
@@ -15,12 +16,13 @@ let sincApplico = false;       // il salvataggio in corso è quello della sincro
 function sincProgramma(tra = SINC_RITARDO) {
   clearTimeout(sincOrologio);
   sincOrologio = setTimeout(() => { sincOrologio = 0; sincronizza(); }, tra);
+  sincSegnaIcona();
 }
 // la chiama salva() quando ha scritto (55-stato.js)
 function sincDopoSalvataggio() { if (!sincApplico && sincVoce().approvato) sincProgramma(); }
 
 // sincFerma(): in pausa, e il giro già in programma non parte. Si riprende con "Sincronizza ora".
-function sincFerma() { clearTimeout(sincOrologio); sincOrologio = 0; sincSospendi(); }
+function sincFerma() { clearTimeout(sincOrologio); sincOrologio = 0; sincSospendi(); sincSegnaIcona(); }
 
 // sincronizza(): un giro, se c'è qualcosa da fare. chiesto = lo ha voluto chi usa l'app, e allora la prima unione può chiedere conferma.
 function sincronizza(chiesto = false) {
@@ -45,15 +47,51 @@ async function sincUnGiro(chiesto) {
     if (navigator.onLine === false) throw sincErrore('rete');
     const { esito, novita, daParte } = await sincGiro({ leggi: () => D, applica: sincApplica });
     sincGuasto = null;
-    if (esito === 'conferma') { if (chiesto) sincConferma(novita); return; }
+    if (esito === 'conferma') { if (chiesto) { sincTogliInCorso(); sincConferma(novita); } return; }
+    sincTogliInCorso();
     if (daParte) avviso('File illeggibile messo da parte', { durata: 6 });
-    else if (chiesto && !document.querySelector('.avviso.con-azione')) avviso('Dati allineati con Dropbox');
+    else if ((chiesto || sincApertura) && !document.querySelector('.avviso.con-azione')) avviso('Dati allineati con Dropbox');
   } catch (e) {
     if (!SINC_PAROLE[e.tipo]) console.error(e);
     sincGuasto = SINC_PAROLE[e.tipo] ? e.tipo : 'server';
+    sincTogliInCorso();
+    if (chiesto) avviso(sincGuasto === 'rete' ? 'Senza rete: si riprova da soli' : sincGuasto === 'occupato' ? 'Dropbox occupato: si riprova' : 'Dati non allineati: vedi Impostazioni', { durata: 6 });
+    else if (sincApertura && !['rete', 'occupato'].includes(sincGuasto)) avviso('Dati non allineati: vedi Impostazioni', { durata: 6 });
     if (sincGuasto === 'occupato') sincProgramma(Math.max(5, e.attesa || 0) * 1000);
   }
 }
+
+// ---------- icona in barra ----------
+
+// sincIcona() -> lo stato dell'icona; la frase è quella della sezione (sincDetto)
+function sincIcona() {
+  const v = sincVoce();
+  if (!v.rinnovo) return v.scaduto || sincGuasto ? 'errore' : 'spenta';
+  if (sincInCorso) return 'giro';
+  if (sincGuasto) return { rete: 'rete', occupato: 'attesa' }[sincGuasto] || 'errore';
+  return v.sospeso || !v.approvato || sincOrologio ? 'attesa' : 'ok';
+}
+function sincSegnaIcona() {
+  const pulsante = document.getElementById('ciclo'), stato = sincIcona();
+  pulsante.hidden = !D || !sincConChiave() || !sincPubblicata();
+  if (!pulsante.firstElementChild || pulsante.firstElementChild.dataset.ciclo !== stato) pulsante.replaceChildren(iconaCiclo(stato));
+  const frase = 'Sincronizzazione: ' + (stato === 'attesa' && sincOrologio && !sincGuasto ? 'modifiche in partenza fra poco' : sincDetto()[1]);
+  pulsante.title = frase;
+  pulsante.setAttribute('aria-label', frase);
+}
+// un tocco: collegata fa un giro e dice com'è andata, altrimenti porta dove ci si collega
+function sincToccaIcona() {
+  if (sincCollegato()) { sincOra(); return; }
+  sezioniAperte.add('sincronizza');
+  dopoRotta(() => { const s = document.getElementById('sincronizza'); if (s) s.scrollIntoView({ block: 'center' }); });
+  if (percorso()[0] === 'impostazioni') rotta(); else vaiA('impostazioni');
+  avviso('Dropbox non è collegato');
+}
+function sincOra() {
+  if (navigator.onLine !== false) avviso('Allineo con Dropbox', { durata: 6 });
+  return sincronizza(true);
+}
+function sincTogliInCorso() { for (const a of document.querySelectorAll('.avviso')) if (a.textContent === 'Allineo con Dropbox') a.remove(); }
 
 // Mette i dati uniti al posto di quelli di adesso. "Annulla" li rimette com'erano e ferma la sincronizzazione finché non la si chiede:
 // altrimenti il giro dopo riporterebbe le stesse novità.
@@ -150,7 +188,7 @@ function sincSezione() {
   };
   return sezione('sincronizza', 'Dropbox', riassunto,
     attiva && !collegato && sincPubblicata() && indirizzoDaDire() ? avvisoIndirizzo('sinc', 'i dati e il collegamento a Dropbox') : campo(frase, info('sincDropbox', spiega), attiva && (collegato || sincPubblicata()) && el('div.azioni', {}, collegato
-      ? [el('button.btn', { type: 'button', id: 'sinc-ora', onclick: () => sincronizza(true) }, nuvola, 'Sincronizza ora'),
+      ? [el('button.btn', { type: 'button', id: 'sinc-ora', onclick: sincOra }, nuvola, 'Sincronizza ora'),
         pulsante('Scollega', 'errore', { id: 'sinc-scollega', onclick: sincChiediScollega })]
       : el('button.btn', { type: 'button', id: 'sinc-collega', onclick: sincCollega }, nuvola, 'Collega Dropbox'))),
     attiva && collegato && campo('Pacchetto personale', info('sincPacchetto'), el('div.azioni', {},
@@ -159,6 +197,7 @@ function sincSezione() {
 
 // Lo stato cambia da solo: se la sezione è a schermo si rifà, senza perdere il fuoco e senza chiudere una "i" aperta
 function sincRidisegna() {
+  sincSegnaIcona();
   const vecchia = document.getElementById('sincronizza');
   if (!vecchia || infoAperta && vecchia.contains(infoAperta.pulsante)) return;
   const fuoco = vecchia.contains(document.activeElement) && document.activeElement.id;
@@ -179,7 +218,8 @@ async function sincAvvia() {
     if (sincCollegato()) await sincronizza(true);
     return;
   }
-  await sincronizza();
+  sincApertura = true;
+  try { await sincronizza(); } finally { sincApertura = false; sincSegnaIcona(); }
 }
 addEventListener('DOMContentLoaded', sincAvvia);   // dopo l'avvio dell'app, che ha già letto i dati
 addEventListener('online', () => sincronizza());

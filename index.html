@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <!-- Nessuna risorsa dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui.
      Le tre destinazioni di connect-src sono la deroga del punto 51 dei contratti: assistente e sincronizzazione, spenti finché non li si accende. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-17mflsNdSmm6zSOFWgTOSwAHNQoEN+dpZy49edOu9+o=' 'sha256-RHFUZy7b2ZhbttnoHz0hXsO1CdOauAiM3G6oMs0Az+M='; style-src 'sha256-JS2XilcdMXEi0y7EnuJmXJ49YH42ej+J1mrKfgzz8vk='; font-src data:; img-src 'self' data: blob:; connect-src https://api.anthropic.com https://api.dropboxapi.com https://content.dropboxapi.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-17mflsNdSmm6zSOFWgTOSwAHNQoEN+dpZy49edOu9+o=' 'sha256-+pVguXRKGh0G5Unyb6msIvVhhapSoDDMe4kyyxsAb48='; style-src 'sha256-zh37ECS5Q64bauQajZdWyGu2yazMBueS7Nka1CFnNE8='; font-src data:; img-src 'self' data: blob:; connect-src https://api.anthropic.com https://api.dropboxapi.com https://content.dropboxapi.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>bis</title>
 <meta name="description" content="Alimentazione e palestra in un solo percorso">
 <meta name="theme-color" content="#FFFFFF">
@@ -104,10 +104,22 @@ button, summary, a { cursor: pointer; }
 #marchio { width: 30px; height: 30px; margin: 0 -2px 0 10px; }
 #titolo.nome-app { font-size: 1.375rem; }
 #indietro:not([hidden]) + #titolo { margin-left: 2px; }
+@media (max-width: 359.98px) { #indietro:not([hidden]) ~ #titolo { font-size: 1rem; } }   /* tre comandi in barra: un nome lungo resta intero anche con i caratteri grandi */
 .bi { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 0; background: none; color: var(--testo); }
 
 #ingranaggio { position: relative; }
 #ingranaggio.da-copiare::after { content: ""; position: absolute; right: 8px; top: 8px; width: 10px; height: 10px; border: 1px solid var(--fondo); border-radius: 50%; background: var(--accento-testo); }   /* promemoria della copia (B23): lo dice anche l'etichetta */
+
+/* ---------- icona della sincronizzazione in barra: due frecce in cerchio e un bollo con il segno dello stato ---------- */
+.ciclo { width: 26px; height: 26px; }
+.ciclo-bollo { fill: var(--testo-2); stroke: var(--fondo); stroke-width: 1.6; }
+.ciclo-segno { stroke: var(--fondo); stroke-width: 1.7; }
+[data-ciclo="ok"] .ciclo-bollo { fill: var(--ok); }
+[data-ciclo="errore"] .ciclo-bollo { fill: var(--no); }
+[data-ciclo="attesa"] .ciclo-bollo { fill: var(--fondo); stroke: var(--testo); r: 3.6px; }
+[data-ciclo="giro"] .ciclo-giro { transform-origin: 12px 12px; animation: ciclo 1.1s linear infinite; }
+@keyframes ciclo { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [data-ciclo="giro"] .ciclo-giro { animation: none; } }
 
 /* ---------- striscia fissa sotto la barra (Regola R10): ciò che non deve sparire da solo ---------- */
 #striscia:empty { display: none; }
@@ -1001,6 +1013,7 @@ function applicaTema(nuovo) {
     <svg class="marchio" id="marchio" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 25H36V39H6ZM50 23A9 9 0 1 1 50 41A9 9 0 0 1 50 23Z"/></svg>
     <h1 class="nome-app" id="titolo">bis</h1>
       <span id="azione"></span>
+    <button type="button" class="bi" id="ciclo" hidden></button>
     <a class="bi" id="ingranaggio" href="#impostazioni" aria-label="Impostazioni"></a>
   </div>
   <div id="striscia" role="alert"></div>
@@ -1015,7 +1028,7 @@ function applicaTema(nuovo) {
   <svg class="marchio" viewBox="0 0 64 64" width="112" height="112" aria-hidden="true"><path class="marchio-riga" d="M6 25H36V39H6Z"/><path class="marchio-punto" d="M50 23A9 9 0 1 1 50 41A9 9 0 0 1 50 23Z"/></svg>
   <span class="nome-app">bis</span>
   <button type="button" class="avvio-entra">Tocca per continuare</button>
-  <p class="avvio-piede"><span class="mono">versione 0.3.0</span><b>nautargo</b></p>
+  <p class="avvio-piede"><span class="mono">versione 0.4.0</span><b>nautargo</b></p>
 </div>
 <script>
 // ---- 20-formati.js ----
@@ -8528,7 +8541,7 @@ function copiaVecchia(dati, adesso = Date.now()) {
 
 // pacchetto(dati) -> il testo del file .json da scaricare: si legge anche fuori dall'app
 function pacchetto(dati, quando = new Date()) {
-  return JSON.stringify({ app: 'bis', versione: '0.3.0', esportato: quando.toISOString(), dati }, null, 2);
+  return JSON.stringify({ app: 'bis', versione: '0.4.0', esportato: quando.toISOString(), dati }, null, 2);
 }
 
 // apriPacchetto(testo) -> i dati contenuti, controllati. Se il file non va bene lancia un errore il cui messaggio dice perché,
@@ -9243,7 +9256,7 @@ function assPreparaSettimana(arrivo, dati, adesso = Date.now()) {
 // e si può importare. Ogni giro scarica, unisce record per record (unisciDati) e carica solo se il file era ancora quello scaricato.
 // I gettoni stanno in una voce propria di localStorage, mai dentro i dati (contratto, punto 52), e non compaiono mai negli errori.
 
-let sincChiave = '';                    // la chiave pubblica dell'app su Dropbox: si scrive in versione.json
+let sincChiave = 'l2o4pydjti75m9d';                    // la chiave pubblica dell'app su Dropbox: si scrive in versione.json
 const SINC_VOCE = 'bis-dropbox';
 const SINC_FILE = '/dati.json';
 const SINC_API = 'https://api.dropboxapi.com', SINC_CONTENUTI = 'https://content.dropboxapi.com', SINC_CONSENSO = 'https://www.dropbox.com/oauth2/authorize?';
@@ -9874,7 +9887,7 @@ Object.assign(AIUTO, {
     breve: 'Tiene allineati i tuoi dati fra più dispositivi, attraverso il tuo Dropbox. È facoltativa e non sostituisce la copia di sicurezza.',
     serve: 'Segnare un pasto sul telefono e ritrovarlo sul computer, senza passare file a mano.',
     come: 'I dati stanno in un file, dati.json, in una cartella del tuo Dropbox riservata a questa app: il resto del tuo Dropbox l\'app non lo vede. Si allineano all\'apertura, poco dopo ogni modifica e quando torni sull\'app. Di ogni elemento vale la modifica più recente, eliminazioni comprese; se un alimento o una combo aveva altri valori, la versione sostituita va in Archivio, in Cibo. Senza rete l\'app funziona come sempre e si allinea dopo.',
-    opzioni: 'Viaggiano alimenti, combo, settimana tipo, registro, allenamenti, profilo e percorso. Restano su ogni dispositivo le preferenze, la seduta aperta finché non la termini, le schede e le foto del pacchetto, le chiavi di accesso. Annulla, dopo l\'arrivo di novità, le toglie e mette in pausa: si riprende con Sincronizza ora. Scollega: i dati restano su questo dispositivo e su Dropbox.',
+    opzioni: 'Le due frecce in alto dicono lo stato: spunta se tutto è allineato, anello se ci sono modifiche in partenza, trattino senza rete, punto esclamativo se qualcosa non va. Un tocco allinea subito. Viaggiano alimenti, combo, settimana tipo, registro, allenamenti, profilo e percorso. Restano su ogni dispositivo le preferenze, la seduta aperta finché non la termini, le schede e le foto del pacchetto, le chiavi di accesso. Annulla, dopo l\'arrivo di novità, le toglie e mette in pausa: si riprende con Sincronizza ora. Scollega: i dati restano su questo dispositivo e su Dropbox.',
     esempio: 'La prima volta, se su Dropbox ci sono già dei dati, vedi che cosa entra e scegli. Prima si esporta una copia.',
     attenzione: 'Un errore o un\'eliminazione arrivano anche sugli altri dispositivi: continua a esportare una copia ogni tanto. Se importi una copia con Sostituisci la sincronizzazione va in pausa: quando riparte, ciò che è su Dropbox si riunisce. Il collegamento funziona solo con l\'app aperta dal suo indirizzo https, non da un file sul dispositivo.'
   },
@@ -10301,6 +10314,15 @@ function icona(nome, etichetta) {
   const nodo = stampo.content.firstChild;
   if (etichetta) { nodo.setAttribute('role', 'img'); nodo.setAttribute('aria-label', etichetta); } else nodo.setAttribute('aria-hidden', 'true');
   return nodo;
+}
+
+// Icona della sincronizzazione: due frecce in cerchio e un bollo che dice lo stato con un segno, mai solo con il colore.
+// 'spenta' (+), 'giro' (gira, tre punti), 'ok' (spunta), 'attesa' (anello vuoto), 'rete' (trattino), 'errore' (punto esclamativo)
+const SEGNI_CICLO = { spenta: 'M18.5 16.3v4.4M16.3 18.5h4.4', giro: 'M16.4 18.5v.01M18.5 18.5v.01M20.6 18.5v.01', ok: 'M16.4 18.7l1.5 1.5l2.7-3.2', attesa: '', rete: 'M16.4 18.5h4.2', errore: 'M18.5 15.9v3M18.5 21v.01' };
+function iconaCiclo(stato) {
+  const stampo = document.createElement('template');
+  stampo.innerHTML = `<svg class="ic ciclo" viewBox="0 0 24 24" aria-hidden="true" data-ciclo="${stato}"><path class="ciclo-giro" d="M4.5 9.3A8 8 0 0 1 18.9 8M19 3.8V8h-4.2M19.5 14.7A8 8 0 0 1 5.1 16M5 20.2V16h4.2"/><circle class="ciclo-bollo" cx="18.5" cy="18.5" r="5.2"/><path class="ciclo-segno" d="${SEGNI_CICLO[stato]}"/></svg>`;
+  return stampo.content.firstChild;
 }
 
 // L'icona nella testata di una sezione, per id della sezione. La mette sezione() (50-interfaccia.js); un modulo aggiunge le sue con Object.assign.
@@ -13587,7 +13609,7 @@ function vistaImpostazioni() {
 
     // versione e firma in fondo (R2, R7): lo stesso numero della schermata di avvio, perché arriva dalla stessa fonte (R11).
     // Se una versione nuova aspetta, qui resta il pulsante per passarci anche dopo che l'avviso è andato via (R9).
-    el('footer.piede', {}, el('span', { testo: 'bis' }), el('span.mono', { id: 'versione', testo: 'versione 0.3.0' }), el('b', { testo: 'nautargo' }),
+    el('footer.piede', {}, el('span', { testo: 'bis' }), el('span.mono', { id: 'versione', testo: 'versione 0.4.0' }), el('b', { testo: 'nautargo' }),
       aggiorna && pulsante('Aggiorna alla versione nuova', 'sincronizza', { id: 'aggiorna', onclick: aggiorna }))
   ];
 }
@@ -13782,6 +13804,7 @@ let sincInCorso = null;        // la promessa del giro in corso: ce n'è al mass
 let sincRifai = null;          // qualcosa è cambiato durante il giro: { chiesto }, e alla fine se ne fa un altro
 let sincGuasto = null;         // il tipo dell'ultimo guasto (SINC_PAROLE), null se è andata bene
 let sincNovita = '';           // che cosa ha portato l'ultima unione, a parole
+let sincApertura = false;      // il giro in corso è il primo dopo l'apertura: se va bene lo si dice una volta
 let sincApplico = false;       // il salvataggio in corso è quello della sincronizzazione: non ne chiede un'altra
 
 // ---------- quando ----------
@@ -13789,12 +13812,13 @@ let sincApplico = false;       // il salvataggio in corso è quello della sincro
 function sincProgramma(tra = SINC_RITARDO) {
   clearTimeout(sincOrologio);
   sincOrologio = setTimeout(() => { sincOrologio = 0; sincronizza(); }, tra);
+  sincSegnaIcona();
 }
 // la chiama salva() quando ha scritto (55-stato.js)
 function sincDopoSalvataggio() { if (!sincApplico && sincVoce().approvato) sincProgramma(); }
 
 // sincFerma(): in pausa, e il giro già in programma non parte. Si riprende con "Sincronizza ora".
-function sincFerma() { clearTimeout(sincOrologio); sincOrologio = 0; sincSospendi(); }
+function sincFerma() { clearTimeout(sincOrologio); sincOrologio = 0; sincSospendi(); sincSegnaIcona(); }
 
 // sincronizza(): un giro, se c'è qualcosa da fare. chiesto = lo ha voluto chi usa l'app, e allora la prima unione può chiedere conferma.
 function sincronizza(chiesto = false) {
@@ -13819,15 +13843,51 @@ async function sincUnGiro(chiesto) {
     if (navigator.onLine === false) throw sincErrore('rete');
     const { esito, novita, daParte } = await sincGiro({ leggi: () => D, applica: sincApplica });
     sincGuasto = null;
-    if (esito === 'conferma') { if (chiesto) sincConferma(novita); return; }
+    if (esito === 'conferma') { if (chiesto) { sincTogliInCorso(); sincConferma(novita); } return; }
+    sincTogliInCorso();
     if (daParte) avviso('File illeggibile messo da parte', { durata: 6 });
-    else if (chiesto && !document.querySelector('.avviso.con-azione')) avviso('Dati allineati con Dropbox');
+    else if ((chiesto || sincApertura) && !document.querySelector('.avviso.con-azione')) avviso('Dati allineati con Dropbox');
   } catch (e) {
     if (!SINC_PAROLE[e.tipo]) console.error(e);
     sincGuasto = SINC_PAROLE[e.tipo] ? e.tipo : 'server';
+    sincTogliInCorso();
+    if (chiesto) avviso(sincGuasto === 'rete' ? 'Senza rete: si riprova da soli' : sincGuasto === 'occupato' ? 'Dropbox occupato: si riprova' : 'Dati non allineati: vedi Impostazioni', { durata: 6 });
+    else if (sincApertura && !['rete', 'occupato'].includes(sincGuasto)) avviso('Dati non allineati: vedi Impostazioni', { durata: 6 });
     if (sincGuasto === 'occupato') sincProgramma(Math.max(5, e.attesa || 0) * 1000);
   }
 }
+
+// ---------- icona in barra ----------
+
+// sincIcona() -> lo stato dell'icona; la frase è quella della sezione (sincDetto)
+function sincIcona() {
+  const v = sincVoce();
+  if (!v.rinnovo) return v.scaduto || sincGuasto ? 'errore' : 'spenta';
+  if (sincInCorso) return 'giro';
+  if (sincGuasto) return { rete: 'rete', occupato: 'attesa' }[sincGuasto] || 'errore';
+  return v.sospeso || !v.approvato || sincOrologio ? 'attesa' : 'ok';
+}
+function sincSegnaIcona() {
+  const pulsante = document.getElementById('ciclo'), stato = sincIcona();
+  pulsante.hidden = !D || !sincConChiave() || !sincPubblicata();
+  if (!pulsante.firstElementChild || pulsante.firstElementChild.dataset.ciclo !== stato) pulsante.replaceChildren(iconaCiclo(stato));
+  const frase = 'Sincronizzazione: ' + (stato === 'attesa' && sincOrologio && !sincGuasto ? 'modifiche in partenza fra poco' : sincDetto()[1]);
+  pulsante.title = frase;
+  pulsante.setAttribute('aria-label', frase);
+}
+// un tocco: collegata fa un giro e dice com'è andata, altrimenti porta dove ci si collega
+function sincToccaIcona() {
+  if (sincCollegato()) { sincOra(); return; }
+  sezioniAperte.add('sincronizza');
+  dopoRotta(() => { const s = document.getElementById('sincronizza'); if (s) s.scrollIntoView({ block: 'center' }); });
+  if (percorso()[0] === 'impostazioni') rotta(); else vaiA('impostazioni');
+  avviso('Dropbox non è collegato');
+}
+function sincOra() {
+  if (navigator.onLine !== false) avviso('Allineo con Dropbox', { durata: 6 });
+  return sincronizza(true);
+}
+function sincTogliInCorso() { for (const a of document.querySelectorAll('.avviso')) if (a.textContent === 'Allineo con Dropbox') a.remove(); }
 
 // Mette i dati uniti al posto di quelli di adesso. "Annulla" li rimette com'erano e ferma la sincronizzazione finché non la si chiede:
 // altrimenti il giro dopo riporterebbe le stesse novità.
@@ -13924,7 +13984,7 @@ function sincSezione() {
   };
   return sezione('sincronizza', 'Dropbox', riassunto,
     attiva && !collegato && sincPubblicata() && indirizzoDaDire() ? avvisoIndirizzo('sinc', 'i dati e il collegamento a Dropbox') : campo(frase, info('sincDropbox', spiega), attiva && (collegato || sincPubblicata()) && el('div.azioni', {}, collegato
-      ? [el('button.btn', { type: 'button', id: 'sinc-ora', onclick: () => sincronizza(true) }, nuvola, 'Sincronizza ora'),
+      ? [el('button.btn', { type: 'button', id: 'sinc-ora', onclick: sincOra }, nuvola, 'Sincronizza ora'),
         pulsante('Scollega', 'errore', { id: 'sinc-scollega', onclick: sincChiediScollega })]
       : el('button.btn', { type: 'button', id: 'sinc-collega', onclick: sincCollega }, nuvola, 'Collega Dropbox'))),
     attiva && collegato && campo('Pacchetto personale', info('sincPacchetto'), el('div.azioni', {},
@@ -13933,6 +13993,7 @@ function sincSezione() {
 
 // Lo stato cambia da solo: se la sezione è a schermo si rifà, senza perdere il fuoco e senza chiudere una "i" aperta
 function sincRidisegna() {
+  sincSegnaIcona();
   const vecchia = document.getElementById('sincronizza');
   if (!vecchia || infoAperta && vecchia.contains(infoAperta.pulsante)) return;
   const fuoco = vecchia.contains(document.activeElement) && document.activeElement.id;
@@ -13953,7 +14014,8 @@ async function sincAvvia() {
     if (sincCollegato()) await sincronizza(true);
     return;
   }
-  await sincronizza();
+  sincApertura = true;
+  try { await sincronizza(); } finally { sincApertura = false; sincSegnaIcona(); }
 }
 addEventListener('DOMContentLoaded', sincAvvia);   // dopo l'avvio dell'app, che ha già letto i dati
 addEventListener('online', () => sincronizza());
@@ -13973,7 +14035,7 @@ let aggiorna = null;   // quando una versione nuova è pronta: la funzione che c
 function servizio() {
   // dopo un aggiornamento chiesto da qui, la pagina ricaricata lo conferma
   try {
-    if (sessionStorage.getItem('bis-aggiornata')) { sessionStorage.removeItem('bis-aggiornata'); avviso('Aggiornata alla versione 0.3.0'); }
+    if (sessionStorage.getItem('bis-aggiornata')) { sessionStorage.removeItem('bis-aggiornata'); avviso('Aggiornata alla versione 0.4.0'); }
   } catch (e) {}
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const sw = navigator.serviceWorker;
@@ -14121,6 +14183,7 @@ function disegna() {
   for (const nodo of [pagina, document.querySelector('.testata')]) if (colore) nodo.dataset.colore = colore; else delete nodo.dataset.colore;
   disegnaBarraBassa(nome, chiave);
   segnaIngranaggio();
+  sincSegnaIcona();
   document.getElementById('azione').replaceChildren(...[comando].filter(Boolean));
   document.getElementById('ingranaggio').hidden = !!comando || nome === 'impostazioni' || nome === 'guida';   // dove non porterebbe altrove non c'è
   let pezzi;
@@ -14226,6 +14289,7 @@ function recupero({ grezzo, daParte, pieni, piuNuovi }) {
 function avvia() {
   document.getElementById('ingranaggio').append(icona('ingranaggio'));
   document.getElementById('indietro').append(icona('indietro'));
+  document.getElementById('ciclo').addEventListener('click', sincToccaIcona);
   if (!history.state) history.replaceState({ passo: 0 }, '');   // il primo passo dentro l'app
   if (history.state.finestra) history.go(-history.state.finestra);   // pagina ricaricata con dei fogli aperti: i loro passi in più si restituiscono
   // parte comunque: se i dati non si leggono, una versione nuova può ancora arrivare. Dove il browser lo nega (visualizzatori di file) si va avanti senza

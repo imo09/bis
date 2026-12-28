@@ -1,6 +1,6 @@
 # Sincronizzazione con Dropbox
 
-Facoltativa e spenta finché chi usa l'app non la collega. Vale insieme a `contratti.md` (punti 14, 51, 52, 57, 58).
+Facoltativa e spenta finché chi usa l'app non la collega. Dalla 0.4.0 la chiave è in `versione.json` e in barra c'è l'icona con le due frecce: `sincIcona` ne dà lo stato, un tocco fa un giro e un avviso ne dice l'esito. All'apertura l'esito del primo giro si dice una volta sola. Vale insieme a `contratti.md` (punti 14, 51, 52, 57, 58).
 
 ## A. Che cosa viaggia
 
@@ -23,7 +23,7 @@ Facoltativa e spenta finché chi usa l'app non la collega. Vale insieme a `contr
 | Annulla dopo una novità | tornano i dati di prima e la sincronizzazione va in pausa: riprende con "Sincronizza ora", che mostra di nuovo l'anteprima |
 | "Sostituisci" da una copia | la sincronizzazione va in pausa, e il foglio lo dice prima. Annulla la fa ripartire, se era attiva; altrimenti riprende con "Sincronizza ora" |
 | Foglio aperto | i dati non cambiano sotto un foglio: il giro aspetta |
-| Senza rete | nessun avviso: la sezione dice "In attesa di rete" e si riparte da soli quando torna |
+| Senza rete | nessun avviso, salvo che il giro sia stato chiesto: la sezione dice "In attesa di rete" e si riparte da soli quando torna |
 | File illeggibile | il suo contenuto si salva, così com'è, in `dati-illeggibili-<data>.json` nella stessa cartella; poi si scrive un `dati.json` buono |
 | Dati di una versione più nuova | non si scrive nulla: si chiede di aggiornare l'app |
 | Collegamento scaduto o revocato | i gettoni si tolgono, la sezione lo dice e offre di ricollegare |
